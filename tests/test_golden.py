@@ -24,6 +24,12 @@ def test_load_golden_reads_jsonl(tmp_path: Path):
     assert items[0].id == "Q1"
 
 
+def test_load_golden_reads_jsonl_with_bom_and_unicode_line_separator(tmp_path: Path):
+    path = tmp_path / "golden.jsonl"
+    path.write_text('\ufeff{"id": "Q1", "question": "ilk\u2028ikinci?", "expected_answer": "Paris"}\n', encoding="utf-8")
+    assert load_golden(path)[0].question == "ilk\u2028ikinci?"
+
+
 def test_load_golden_reads_yaml_bare_list(tmp_path: Path):
     path = tmp_path / "golden.yaml"
     path.write_text(yaml.safe_dump([{"id": "Q1", "question": "Capital?", "expected_answer": "Paris"}]), encoding="utf-8")

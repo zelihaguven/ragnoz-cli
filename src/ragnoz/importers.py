@@ -48,10 +48,10 @@ def _chunks(value: Any, mapping: dict[str, str] | None = None) -> list[dict[str,
 def import_jsonl(path: str | Path, mapping_path: str | Path | None = None) -> list[QuestionTrace]:
     mapping: dict[str, Any] = {}
     if mapping_path:
-        mapping = json.loads(Path(mapping_path).read_text(encoding="utf-8"))
+        mapping = json.loads(Path(mapping_path).read_text(encoding="utf-8-sig"))
     chunk_map = mapping.get("chunks", {})
     results: list[QuestionTrace] = []
-    for line_no, line in enumerate(Path(path).read_text(encoding="utf-8").splitlines(), 1):
+    for line_no, line in enumerate(Path(path).read_text(encoding="utf-8-sig").split("\n"), 1):
         if not line.strip():
             continue
         row = json.loads(line)

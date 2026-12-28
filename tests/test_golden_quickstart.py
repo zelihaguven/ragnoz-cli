@@ -13,6 +13,20 @@ def test_csv_happy_path_assigns_ids_and_infers_answer_behavior():
     assert all(item.expected_behavior == "answer" for item in result.items)
 
 
+def test_excel_csv_with_bom_and_semicolons_is_read():
+    text = "\ufeffquestion;answer\nBaşkent neresi?;Ankara, Türkiye\n"
+    result = build_golden_items(text, "csv")
+    assert not result.errors
+    assert result.items[0].question == "Başkent neresi?"
+    assert result.items[0].expected_answer == "Ankara, Türkiye"
+
+
+def test_jsonl_row_with_unicode_line_separator_stays_one_row():
+    result = build_golden_items('{"question": "ilk\u2028ikinci?", "answer": "A1"}\n', "jsonl")
+    assert not result.errors
+    assert result.items[0].question == "ilk\u2028ikinci?"
+
+
 def test_csv_blank_answer_infers_abstain_behavior():
     text = "question,answer\nWho won the 2099 election?,\n"
     result = build_golden_items(text, "csv")

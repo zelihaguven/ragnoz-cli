@@ -93,3 +93,12 @@ def test_write_jsonl_round_trips_through_import(tmp_path: Path):
     write_jsonl(traces, out)
     reread = import_jsonl(out)
     assert reread[0].question_id == "Q1"
+
+
+def test_import_jsonl_keeps_unicode_line_separators_and_bom_inside_one_row(tmp_path: Path):
+    path = tmp_path / "t.jsonl"
+    write_jsonl([QuestionTrace(question_id="Q1", question="A?", answer="ilk\u2028ikinci\x85son")], path)
+    path.write_text("\ufeff" + path.read_text(encoding="utf-8"), encoding="utf-8")
+    traces = import_jsonl(path)
+    assert traces[0].answer is not None
+    assert traces[0].answer.text == "ilk\u2028ikinci\x85son"

@@ -54,7 +54,10 @@ def detect_format(text: str, suffix: str | None = None) -> str:
 
 
 def _parse_csv(text: str) -> list[ParsedRow]:
-    reader = csv.DictReader(io.StringIO(text))
+    header = text.partition("\n")[0]
+    # Excel, Türkçe bölge ayarında CSV alanlarını noktalı virgülle ayırır.
+    delimiter = ";" if ";" in header and "," not in header else ","
+    reader = csv.DictReader(io.StringIO(text), delimiter=delimiter)
     if reader.fieldnames is None:
         return []
     headers = {name: name.strip().lower() for name in reader.fieldnames if name}
@@ -84,7 +87,7 @@ def _parse_markdown_table(text: str) -> list[ParsedRow]:
 
 def _parse_jsonl(text: str) -> list[ParsedRow]:
     rows: list[ParsedRow] = []
-    for line_no, raw_line in enumerate(text.splitlines(), start=1):
+    for line_no, raw_line in enumerate(text.split("\n"), start=1):
         if not raw_line.strip():
             continue
         try:
@@ -100,6 +103,7 @@ def _parse_jsonl(text: str) -> list[ParsedRow]:
 
 
 def parse_qa_text(text: str, fmt: str | None = None) -> list[ParsedRow]:
+    text = text.removeprefix("\ufeff")
     resolved = fmt or detect_format(text)
     if resolved == "jsonl":
         return _parse_jsonl(text)

@@ -19,9 +19,9 @@ def _normalize_quote(value: str) -> str:
 
 def load_golden(path: str | Path) -> list[GoldenItem]:
     source = Path(path)
-    text = source.read_text(encoding="utf-8")
+    text = source.read_text(encoding="utf-8-sig")
     if source.suffix.lower() in {".jsonl", ".ndjson"}:
-        raw: Any = [json.loads(line) for line in text.splitlines() if line.strip()]
+        raw: Any = [json.loads(line) for line in text.split("\n") if line.strip()]
     else:
         raw = yaml.safe_load(text)
         if isinstance(raw, dict):
@@ -81,7 +81,7 @@ def validate_golden(
 
 
 def load_corpus_json(path: str | Path) -> dict[str, str]:
-    raw = json.loads(Path(path).read_text(encoding="utf-8"))
+    raw = json.loads(Path(path).read_text(encoding="utf-8-sig"))
     if isinstance(raw, dict):
         return {str(k): str(v) for k, v in raw.items()}
     return {str(p.get("doc_id", p.get("pageid", p.get("id")))): str(p.get("text", p.get("extract", ""))) for p in raw}
