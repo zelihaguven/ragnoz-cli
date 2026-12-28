@@ -37,3 +37,10 @@ def test_turkish_dotted_capital_i_matches_its_lowercase(expected: str, answer: s
 ])
 def test_turkish_and_english_number_separators_are_read_the_same(value: float, answer: str):
     assert _evaluate({"type": "numeric", "expected_values": [value]}, answer).correct is True
+
+
+def test_wrong_number_with_expected_value_in_context_is_an_extraction_error():
+    chunks = [{"doc_id": "d", "text": "Boyu 8849 metredir."}]
+    result = _evaluate({"type": "numeric", "expected_values": [8849.0], "evidence": [{"doc_id": "d", "quote": "8849"}]},
+                       "8000 metre", candidates=chunks, ranked=chunks, context=chunks)
+    assert result.attribution == "GEN_NUMBER_EXTRACTION"

@@ -158,8 +158,9 @@ def evaluate_item(item: GoldenItem, trace: QuestionTrace) -> ItemEvaluation:
         if abstained:
             attribution = "GEN_OVER_ABSTAIN"
         elif item.expected_values and _numbers(answer):
-            ctx_numbers = set(_numbers(" ".join(c.text for c in trace.context)))
-            expected = {(_numbers(str(v.get("value") if isinstance(v, dict) else v)) or [""])[0] for v in item.expected_values}
+            ctx_numbers = set(_float_numbers(" ".join(c.text for c in trace.context)))
+            expected = {number for v in item.expected_values
+                        for number in _float_numbers(str(v.get("value") if isinstance(v, dict) else v))[:1]}
             attribution = "GEN_NUMBER_EXTRACTION" if expected & ctx_numbers else "GEN_NUMBER_FABRICATED"
         else:
             attribution = "GEN_WRONG_OTHER"
