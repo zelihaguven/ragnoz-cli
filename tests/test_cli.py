@@ -107,7 +107,8 @@ def test_triage_without_data_returns_guidance_panel_not_diagnose_vocabulary():
     assert "ölçülmüş bulgu DEĞİL" in result.output
     assert "golden quickstart" in result.output
     assert "eşik" not in result.output
-    assert "confidence" not in result.output.lower() or "[low]" not in result.output
+    assert "confidence" not in result.output.lower()
+    assert not any(label in result.output for label in ("[low]", "[medium]", "[high]"))
 
 
 def test_triage_with_data_filters_real_diagnosis_to_matching_rules(tmp_path: Path):
