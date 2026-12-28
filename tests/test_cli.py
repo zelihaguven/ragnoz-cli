@@ -147,10 +147,12 @@ def test_golden_quickstart_all_rows_invalid_exits_nonzero(tmp_path: Path):
     source = tmp_path / "qa.csv"
     source.write_text("question,answer,type\nQ1?,A1,not-a-real-type\nQ2?,A2,also-bogus\n", encoding="utf-8")
     output = tmp_path / "golden.jsonl"
+    output.write_text("önceki altın set\n", encoding="utf-8")
     result = runner.invoke(app, ["golden", "quickstart", "--from", str(source), "--output", str(output)])
     assert result.exit_code == 1, result.output
     assert "satır" in result.output
     assert "Hiçbir geçerli kayıt üretilemedi" in result.output
+    assert output.read_text(encoding="utf-8") == "önceki altın set\n"
 
 
 def test_golden_validate_happy_path_reports_count_and_hash(tmp_path: Path):

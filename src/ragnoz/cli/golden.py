@@ -45,11 +45,12 @@ def golden_quickstart(
     if not result.items and not result.errors:
         console.print("[red]Girdi boş veya tanınmadı.[/red]")
         raise typer.Exit(1)
-    output.parent.mkdir(parents=True, exist_ok=True)
-    with output.open("w", encoding="utf-8", newline="\n") as stream:
-        for item in result.items:
-            stream.write(json.dumps(item.model_dump(mode="json", exclude_none=True), ensure_ascii=False, sort_keys=True) + "\n")
-    console.print(f"{len(result.items)} kayıt {output} dosyasına yazıldı.")
+    if result.items:
+        output.parent.mkdir(parents=True, exist_ok=True)
+        with output.open("w", encoding="utf-8", newline="\n") as stream:
+            for item in result.items:
+                stream.write(json.dumps(item.model_dump(mode="json", exclude_none=True), ensure_ascii=False, sort_keys=True) + "\n")
+        console.print(f"{len(result.items)} kayıt {output} dosyasına yazıldı.")
     if 0 < len(result.items) < MIN_RECOMMENDED_RECORDS:
         console.print(
             f"[yellow]Uyarı: {len(result.items)} kayıt, önerilen alt sınırın (≥{MIN_RECOMMENDED_RECORDS}) altında.[/yellow] "
