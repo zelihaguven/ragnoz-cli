@@ -77,3 +77,29 @@ def test_evidence_quote_split_by_a_line_break_is_still_found():
 ])
 def test_expected_number_must_not_match_part_of_a_decimal_or_grouped_number(expected: str, answer: str, correct: bool):
     assert _evaluate({"expected_answer": expected}, answer).correct is correct
+
+
+@pytest.mark.parametrize(("expected", "answer", "correct"), [
+    ("possible", "This is impossible", False),
+    ("şık", "Bir ışık yandı", False),
+    ("possible", "Yes, possible.", True),
+    ("İstanbul", "Başkent İstanbul'dadır", True),
+    ("kitap", "Raftaki kitaplar", True),
+    ("km", "100km", True),
+    ("北京", "首都是北京市", True),
+    ("iPhone", "我的iPhone", True),
+])
+def test_expected_word_must_not_match_from_the_middle_of_a_word(expected: str, answer: str, correct: bool):
+    assert _evaluate({"expected_answer": expected}, answer).correct is correct
+
+
+def test_forbidden_word_is_not_found_inside_another_word():
+    golden = {"expected_answer": "karar", "must_not_include": ["possible"]}
+    assert _evaluate(golden, "karar: impossible").correct is True
+    assert _evaluate(golden, "karar: possible").correct is False
+
+
+def test_unit_must_not_match_the_end_of_another_unit():
+    golden = {"type": "numeric", "expected_values": [5], "unit": "g"}
+    assert _evaluate(golden, "5 kg").correct is False
+    assert _evaluate(golden, "5g").correct is True

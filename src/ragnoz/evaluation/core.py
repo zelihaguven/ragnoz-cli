@@ -18,6 +18,7 @@ def normalize_text(value: str) -> str:
 
 
 _IN_NUMBER = "\ue000"  # Metinde bulunmayan özel karakter: "12,5" içindeki ayraç, "12, 5" ile karışmasın.
+_LATIN = "[a-z\u00c0-\u024f\u1e00-\u1eff]"
 
 
 def _join_number(match: re.Match[str]) -> str:
@@ -34,10 +35,15 @@ def _searchable(text: str) -> str:
 
 
 def _contains(haystack: str, needle: str) -> bool:
-    """Alt dize araması; sayıyla başlayan/biten ifade daha uzun bir sayının parçası sayılmaz (12 ≠ 2012, 12,5)."""
+    """Alt dize araması; sayıyla başlayan/biten ifade daha uzun bir sayının parçası sayılmaz (12 ≠ 2012, 12,5).
+
+    Latin harfli ifade kelime ortasından başlayamaz (possible ≠ impossible); ek alabilir (kitap → kitaplar).
+    """
     pattern = re.sub(r"(?<=\d)\\ (?=\d)", f"[ {_IN_NUMBER}]", re.escape(needle))
     if needle[:1].isdigit():
         pattern = rf"(?<!\d)(?<!\d{_IN_NUMBER})" + pattern
+    elif re.match(_LATIN, needle):
+        pattern = f"(?<!{_LATIN})" + pattern
     if needle[-1:].isdigit():
         pattern += rf"(?!{_IN_NUMBER}?\d)"
     return re.search(pattern, haystack) is not None
@@ -142,7 +148,7 @@ def _is_correct(item: GoldenItem, text: str, abstained: bool, route: str, choice
             for expected, tolerance, text_match in expected_numbers
         ]
         values_match = all(matched) if item.expected_values_mode == "all" else any(matched)
-        unit_match = not item.unit or normalize_text(item.unit) in norm
+        unit_match = not item.unit or _contains(searchable, normalize_text(item.unit))
         if values_match and unit_match and phrases_ok:
             return True, "Beklenen sayısal değer tolerans/aralık kuralıyla bulundu."
     if item.expected_min is not None or item.expected_max is not None:
@@ -152,7 +158,7 @@ def _is_correct(item: GoldenItem, text: str, abstained: bool, route: str, choice
             and (item.expected_max is None or value <= item.expected_max + item.numeric_tolerance)
             for value in actual_numbers
         ]
-        if any(in_range) and phrases_ok and (not item.unit or normalize_text(item.unit) in norm):
+        if any(in_range) and phrases_ok and (not item.unit or _contains(searchable, normalize_text(item.unit))):
             return True, "Yanıt beklenen sayısal aralık ve birimle eşleşti."
     has_numeric_target = bool(item.expected_values) or item.expected_min is not None or item.expected_max is not None
     if item.must_include and phrases_ok and not has_numeric_target:
