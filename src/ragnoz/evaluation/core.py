@@ -4,6 +4,7 @@ import math
 import re
 import unicodedata
 from collections import Counter
+from collections.abc import Callable
 from typing import Any
 
 from ragnoz.schemas import GoldenItem, ItemEvaluation, QuestionTrace, ScoredChunk
@@ -47,6 +48,17 @@ def _contains(haystack: str, needle: str) -> bool:
     if needle[-1:].isdigit():
         pattern += rf"(?!{_IN_NUMBER}?\d)"
     return re.search(pattern, haystack) is not None
+
+
+def _turkish_lower(value: str) -> str:
+    return unicodedata.normalize("NFKC", value).replace("I", "ı").replace("İ", "i")
+
+
+def _phrase_finder(text: str) -> Callable[[str], bool]:
+    """Büyük I hem i hem ı olabilir (IBM, IŞIK); iki okuma da denenir. Küçük i ve ı hep farklı kalır."""
+    plain, turkish = _searchable(text), _searchable(_turkish_lower(text))
+    return lambda phrase: (_contains(plain, normalize_text(phrase))
+                           or _contains(turkish, normalize_text(_turkish_lower(phrase))))
 
 
 def _chunk_has_evidence(chunk: ScoredChunk, item: GoldenItem) -> bool:
@@ -120,13 +132,10 @@ def _is_correct(item: GoldenItem, text: str, abstained: bool, route: str, choice
     if abstained or route in {"abstained", "clarified"}:
         return False, "Yanıt beklenirken sistem reddetti veya netleştirme istedi."
     norm = normalize_text(text)
-    searchable = _searchable(text)
-    phrases_ok = (all(_contains(searchable, normalize_text(x)) for x in item.must_include)
-                  and not any(_contains(searchable, normalize_text(x)) for x in item.must_not_include))
-    if item.expected_answer:
-        expected = normalize_text(item.expected_answer)
-        if _contains(searchable, expected) and phrases_ok:
-            return True, "Normalize cevap beklenen yanıtı ve içerik kısıtlarını karşıladı."
+    found_in = _phrase_finder(text)
+    phrases_ok = all(map(found_in, item.must_include)) and not any(map(found_in, item.must_not_include))
+    if item.expected_answer and found_in(item.expected_answer) and phrases_ok:
+        return True, "Normalize cevap beklenen yanıtı ve içerik kısıtlarını karşıladı."
     if item.expected_values:
         actual_numbers = _float_numbers(text)
         expected_numbers: list[tuple[float | None, float, bool]] = []
@@ -148,7 +157,7 @@ def _is_correct(item: GoldenItem, text: str, abstained: bool, route: str, choice
             for expected, tolerance, text_match in expected_numbers
         ]
         values_match = all(matched) if item.expected_values_mode == "all" else any(matched)
-        unit_match = not item.unit or _contains(searchable, normalize_text(item.unit))
+        unit_match = not item.unit or found_in(item.unit)
         if values_match and unit_match and phrases_ok:
             return True, "Beklenen sayısal değer tolerans/aralık kuralıyla bulundu."
     if item.expected_min is not None or item.expected_max is not None:
@@ -158,7 +167,7 @@ def _is_correct(item: GoldenItem, text: str, abstained: bool, route: str, choice
             and (item.expected_max is None or value <= item.expected_max + item.numeric_tolerance)
             for value in actual_numbers
         ]
-        if any(in_range) and phrases_ok and (not item.unit or _contains(searchable, normalize_text(item.unit))):
+        if any(in_range) and phrases_ok and (not item.unit or found_in(item.unit)):
             return True, "Yanıt beklenen sayısal aralık ve birimle eşleşti."
     has_numeric_target = bool(item.expected_values) or item.expected_min is not None or item.expected_max is not None
     if item.must_include and phrases_ok and not has_numeric_target:

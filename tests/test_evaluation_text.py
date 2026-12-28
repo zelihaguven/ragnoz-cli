@@ -103,3 +103,14 @@ def test_unit_must_not_match_the_end_of_another_unit():
     golden = {"type": "numeric", "expected_values": [5], "unit": "g"}
     assert _evaluate(golden, "5 kg").correct is False
     assert _evaluate(golden, "5g").correct is True
+
+
+@pytest.mark.parametrize(("expected", "answer", "correct"), [
+    ("ışık", "Cevap: IŞIK", True),
+    ("IŞIK", "ışıktır", True),
+    ("IBM", "ibm", True),
+    ("Iowa", "IOWA", True),
+    ("sınır", "sinir", False),
+])
+def test_turkish_capital_dotless_i_matches_its_lowercase(expected: str, answer: str, correct: bool):
+    assert _evaluate({"expected_answer": expected}, answer).correct is correct
