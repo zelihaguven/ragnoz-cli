@@ -31,7 +31,7 @@ def inspect_command(
     output.write_text(yaml.safe_dump(draft, allow_unicode=True, sort_keys=False), encoding="utf-8")
     console.print(f"{len(result.findings)} bulgu bulundu (dosya+satır kanıtlı): {output}")
     for item in result.findings:
-        console.print(f"  {item.file}:{item.line} [{item.pattern}] {item.module}.{item.field} = {item.value}")
+        console.print(f"  {item.file}:{item.line} [{item.pattern}] {item.module}.{item.field} = {item.value}", markup=False)
     if not result.findings:
         console.print("[yellow]Tanınan desen bulunamadı; mimari bilinmiyor olarak kalır.[/yellow]")
     console.print(f"Bu bir TASLAKTIR, ölçülmüş girdi değil. Onaylamak için: ragnoz architecture approve {output} "
@@ -56,4 +56,4 @@ def architecture_approve(
     console.print("Bundan sonra bu dosyadaki alanlar `ragnoz diagnose --architecture` için yüksek güvenli beyan sayılır.")
     for stage, fields in architecture.get("modules", {}).items():
         for subkey, values in fields.items():
-            console.print(f"  modules.{stage}.{subkey}: {values}")
+            console.print(f"  modules.{stage}.{subkey}: {values}", markup=False)

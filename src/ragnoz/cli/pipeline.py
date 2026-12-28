@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import typer
+from rich.markup import escape
 from rich.table import Table
 
 from ragnoz import __version__
@@ -120,7 +121,7 @@ def compare_command(before: Path = typer.Option(..., "--before", exists=True, re
     questions.add_column("Sonra doğru")
     questions.add_column("Atıf: önce → sonra")
     for row in result["question_transitions"]:
-        questions.add_row(row["question_id"], row["transition"], str(row["before_correct"]),
+        questions.add_row(escape(row["question_id"]), row["transition"], str(row["before_correct"]),
                           str(row["after_correct"]), f"{row['before_attribution']} → {row['after_attribution']}")
     console.print(questions)
     table = Table(title="Eşleştirilmiş karşılaştırma")

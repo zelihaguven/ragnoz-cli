@@ -38,9 +38,9 @@ def diagnose_command(traces: Path = typer.Option(..., "--traces", exists=True, r
     console.print(f"Mimari: {result['profile']['paradigm']} · akış: {result['profile']['flow']} · gözlem: {result['profile']['observability']}")
     console.print(f"Bulgular: {len(result['findings'])} · öneriler: {len(result['recommendations'])}")
     for finding in result["findings"]:
-        console.print(f"{finding['id']} {finding['title']} — {finding['measured']} (eşik {finding['threshold']})")
+        console.print(f"{finding['id']} {finding['title']} — {finding['measured']} (eşik {finding['threshold']})", markup=False)
     for rec in result["recommendations"]:
-        console.print(f"{rec['id']} [{rec['confidence']}] {rec['target_module']}: {rec['change']}")
+        console.print(f"{rec['id']} [{rec['confidence']}] {rec['target_module']}: {rec['change']}", markup=False)
     console.print(f"Tanı dosyası: {output}")
 
 
@@ -65,9 +65,9 @@ def triage_command(
             return
         console.print("Bu şikayetle ilişkili, ölçülmüş bulgular (tam diagnose çıktısından filtrelendi):")
         for finding in filtered["findings"]:
-            console.print(f"  {finding['id']} {finding['title']} — {finding['measured']} (eşik {finding['threshold']})")
+            console.print(f"  {finding['id']} {finding['title']} — {finding['measured']} (eşik {finding['threshold']})", markup=False)
         for rec in filtered["recommendations"]:
-            console.print(f"  → {rec['id']} [{rec['confidence']}] {rec['target_module']}: {rec['change']}")
+            console.print(f"  → {rec['id']} [{rec['confidence']}] {rec['target_module']}: {rec['change']}", markup=False)
         return
     guidance = guidance_for_complaint(complaint, has_golden=bool(golden))
     if not guidance:

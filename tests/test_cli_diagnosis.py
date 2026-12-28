@@ -37,6 +37,7 @@ def test_diagnose_command_writes_json_and_prints_findings(tmp_path: Path):
     assert output.exists()
     assert "Mimari:" in result.output
     assert "Tanı dosyası" in result.output
+    assert "rec-001 [medium]" in result.output
 
 
 def test_report_command_with_redact_suppresses_warning(tmp_path: Path):

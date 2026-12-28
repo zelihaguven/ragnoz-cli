@@ -62,6 +62,6 @@ def demo_run(pipeline: str = typer.Option("all", "--pipeline", help="naive, adva
             if diagnosis["recommendations"]:
                 console.print("Öneriler:")
                 for rec in diagnosis["recommendations"]:
-                    console.print(f"  {rec['id']} [{rec['confidence']}] {rec['target_module']}: {rec['change']} · deney={rec['experiment']['type']}")
+                    console.print(f"  {rec['id']} [{rec['confidence']}] {rec['target_module']}: {rec['change']} · deney={rec['experiment']['type']}", markup=False)
     if len(names) > 1:
         console.print("\nBu fixture'lar örnek davranışları göstermek içindir; performans kıyası olarak yorumlanmamalıdır.")

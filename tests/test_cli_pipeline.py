@@ -82,3 +82,13 @@ def test_compare_command_writes_comparison_and_prints_tables(tmp_path: Path):
     assert result.exit_code == 0, result.output
     assert output.exists()
     assert "Soru geçişleri" in result.output
+
+
+def test_compare_command_accepts_square_brackets_in_question_ids(tmp_path: Path):
+    golden, traces = tmp_path / "golden.jsonl", tmp_path / "traces.jsonl"
+    golden.write_text(json.dumps({"id": "[/b]1", "question": "Capital?", "expected_answer": "Paris"}) + "\n", encoding="utf-8")
+    traces.write_text(json.dumps({"question_id": "[/b]1", "answer": "Paris"}) + "\n", encoding="utf-8")
+    result = runner.invoke(app, ["compare", "--before", str(traces), "--after", str(traces),
+                                 "--golden", str(golden), "--output", str(tmp_path / "compare.json")])
+    assert result.exit_code == 0, result.output
+    assert "[/b]1" in result.output

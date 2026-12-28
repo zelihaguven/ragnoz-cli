@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 import typer
+from rich.markup import escape
 
 from ragnoz.cli._shared import console, golden_cli
 from ragnoz.golden import golden_hash, load_corpus_json, load_golden, validate_golden
@@ -20,12 +21,12 @@ def golden_validate(path: Path = typer.Argument(..., exists=True, readable=True)
         corpus_map = load_corpus_json(corpus) if corpus else None
         issues = validate_golden(items, corpus_map)
     except Exception as exc:
-        console.print(f"[red]Altın seti okunamadı:[/red] {exc}")
+        console.print(f"[red]Altın seti okunamadı:[/red] {escape(str(exc))}")
         raise typer.Exit(1) from exc
     console.print(f"{len(items)} kayıt · SHA-256 {golden_hash(items)}")
     if issues:
         for issue in issues:
-            console.print(f"[red]• {issue}[/red]")
+            console.print(f"[red]• {escape(issue)}[/red]")
         raise typer.Exit(1)
     console.print("[green]Şema ve mevcut corpus kontrolleri geçti.[/green]")
 
@@ -58,7 +59,7 @@ def golden_quickstart(
     if result.errors:
         console.print(f"[yellow]{len(result.errors)} satır atlandı:[/yellow]")
         for error in result.errors:
-            console.print(f"  [red]•[/red] {error}")
+            console.print(f"  [red]•[/red] {escape(error)}")
     if not result.items:
         console.print("[red]Hiçbir geçerli kayıt üretilemedi.[/red]")
         raise typer.Exit(1)
@@ -67,7 +68,7 @@ def golden_quickstart(
     if issues:
         console.print("[yellow]golden validate uyarıları:[/yellow]")
         for issue in issues:
-            console.print(f"  [red]•[/red] {issue}")
+            console.print(f"  [red]•[/red] {escape(issue)}")
     else:
         console.print("[green]golden validate: şema ve mevcut kontroller geçti.[/green]")
     console.print(f"Sıradaki adım: ragnoz run --golden {output} --adapter package.module:factory "

@@ -36,6 +36,7 @@ def test_inspect_writes_draft_and_lists_findings(tmp_path: Path):
     draft = yaml.safe_load(output.read_text(encoding="utf-8"))
     assert draft["inspected_draft"] is True
     assert "bulgu bulundu" in result.output
+    assert "[dict-literal-key] retrieval.top_k = 7" in " ".join(result.output.split())
     assert "TASLAKTIR" in result.output
 
 
