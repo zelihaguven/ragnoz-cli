@@ -16,6 +16,16 @@ def normalize_text(value: str) -> str:
     return " ".join(value.split())
 
 
+def _contains(haystack: str, needle: str) -> bool:
+    """Alt dize araması; sayıyla başlayan/biten ifade daha uzun bir sayının parçası sayılmaz (12 ≠ 2012)."""
+    pattern = re.escape(needle)
+    if needle[:1].isdigit():
+        pattern = r"(?<!\d)" + pattern
+    if needle[-1:].isdigit():
+        pattern += r"(?!\d)"
+    return re.search(pattern, haystack) is not None
+
+
 def _chunk_has_evidence(chunk: ScoredChunk, item: GoldenItem) -> bool:
     return any(_chunk_matches(chunk, evidence) for evidence in item.evidence)
 
@@ -80,7 +90,7 @@ def _is_correct(item: GoldenItem, text: str, abstained: bool, route: str, choice
     norm = normalize_text(text)
     if item.expected_answer:
         expected = normalize_text(item.expected_answer)
-        if (expected == norm or expected in norm) and all(normalize_text(x) in norm for x in item.must_include) and not any(normalize_text(x) in norm for x in item.must_not_include):
+        if _contains(norm, expected) and all(_contains(norm, normalize_text(x)) for x in item.must_include) and not any(_contains(norm, normalize_text(x)) for x in item.must_not_include):
             return True, "Normalize cevap beklenen yanıtı ve içerik kısıtlarını karşıladı."
     if item.expected_values:
         actual_numbers = _float_numbers(text)
@@ -115,7 +125,7 @@ def _is_correct(item: GoldenItem, text: str, abstained: bool, route: str, choice
         ]
         if any(in_range) and (not item.unit or normalize_text(item.unit) in norm):
             return True, "Yanıt beklenen sayısal aralık ve birimle eşleşti."
-    if item.must_include and all(normalize_text(x) in norm for x in item.must_include) and not any(normalize_text(x) in norm for x in item.must_not_include):
+    if item.must_include and all(_contains(norm, normalize_text(x)) for x in item.must_include) and not any(_contains(norm, normalize_text(x)) for x in item.must_not_include):
         return True, "Zorunlu ifadeler bulundu ve yasaklı ifadeler yok."
     return False, "Cevap beklenen içerikle eşleşmedi."
 
