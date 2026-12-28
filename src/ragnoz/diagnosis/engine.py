@@ -64,6 +64,18 @@ def _module(profile: dict[str, Any], name: str) -> Any:
     return (profile.get("modules") or {}).get(name)
 
 
+def _first_int(*sources: tuple[Any, str]) -> int:
+    """İlk okunabilir pozitif sayı; koddan okunamayan değer ('self.k') bilinmiyor (0) sayılır."""
+    for mapping, key in sources:
+        try:
+            value = int(mapping.get(key) or 0) if isinstance(mapping, dict) else 0
+        except (TypeError, ValueError):
+            continue
+        if value > 0:
+            return value
+    return 0
+
+
 def _contains_reranker(value: Any) -> bool:
     if isinstance(value, dict):
         return bool(value.get("rerank") or value.get("reranker") or value.get("cross_encoder"))
@@ -199,9 +211,16 @@ def diagnose(
     chunking = indexing.get("chunking", {}) or {}
     retrieval = modules["retrieval"] if isinstance(modules.get("retrieval"), dict) else {}
     retriever = retrieval.get("retriever", {}) or {}
-    chunk_size = int(chunking.get("size_tokens", 0) or 0) if isinstance(chunking, dict) else 0
-    top_k = int(architecture.get("top_k", 0) or retrieval.get("top_k", 0) or 0)
-    context_window = int(architecture.get("context_window_tokens", 0) or 0)
+    context = modules["context"].get("context") if isinstance(modules.get("context"), dict) else None
+    # `architecture approve` değerleri modül altına ve metin olarak yazar ('12'); iki biçim de okunur.
+    chunk_size = _first_int((chunking, "size_tokens"), (chunking, "chunk_size"))
+    top_k = _first_int((architecture, "top_k"), (retrieval, "top_k"))
+    if not top_k:
+        top_k = _first_int((retriever, "top_k"))
+        if modules.get("post_retrieval"):  # Reranker adayları eleyebilir; bağlama giren parça sayısını aşma.
+            top_k = min(top_k, max((len(t.context) for t in traces), default=0))
+    context_window = _first_int((architecture, "context_window_tokens"), (context, "context_window_tokens"),
+                                (context, "context_window"))
     ap01_params = _rule("AP-01")["params"]
     budget = int(ap01_params["budget_ratio"] * context_window) if context_window else 0
     if chunk_size and top_k and budget and chunk_size * top_k > budget:

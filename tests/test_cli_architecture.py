@@ -113,3 +113,32 @@ def test_diagnose_accepts_approved_architecture_end_to_end(tmp_path: Path):
     assert result.exit_code == 0, result.output
     record = json.loads(diagnosis_output.read_text())
     assert record["profile"] is not None
+
+
+def _diagnose_approved(tmp_path: Path, adapter_source: str, pipeline: str = "broken") -> dict:
+    adapter, draft, approved = tmp_path / "adapter.py", tmp_path / "draft.yaml", tmp_path / "architecture.yaml"
+    adapter.write_text(adapter_source, encoding="utf-8")
+    runner.invoke(app, ["inspect", str(adapter), "--output", str(draft)])
+    runner.invoke(app, ["architecture", "approve", str(draft), "--output", str(approved)])
+    traces, output = tmp_path / "traces.jsonl", tmp_path / "diagnosis.json"
+    write_jsonl(build_demo_traces(pipeline, load_demo_items()), traces)
+    result = runner.invoke(app, ["diagnose", "--golden", str(demo_path() / "golden.jsonl"), "--traces", str(traces),
+                                 "--architecture", str(approved), "--output", str(output)])
+    assert result.exit_code == 0, result.output
+    return {finding["id"]: finding for finding in json.loads(output.read_text(encoding="utf-8"))["findings"]}
+
+
+def test_approved_top_k_and_chunk_size_reach_the_budget_and_top_k_rules(tmp_path: Path):
+    found = _diagnose_approved(tmp_path, 'C = {"top_k": 12, "chunk_size": 1024, "context_window_tokens": 8192}')
+    assert "1024×12=12288" in found["AP-01"]["measured"]
+    assert "top_k=12" in found["AP-04"]["measured"]
+
+
+def test_approved_value_that_is_not_a_number_is_ignored(tmp_path: Path):
+    found = _diagnose_approved(tmp_path, 'C = {"top_k": settings.k, "chunk_size": size, "context_window": 8192}')
+    assert not {"AP-01", "AP-04"} & set(found)
+
+
+def test_retriever_top_k_does_not_count_chunks_that_a_reranker_drops(tmp_path: Path):
+    found = _diagnose_approved(tmp_path, 'C = {"top_k": 50, "chunk_size": 1024, "context_window": 8192, "reranker": "x"}')
+    assert not {"AP-01", "AP-04"} & set(found)
