@@ -6,6 +6,7 @@ import pytest
 
 from ragnoz.adapters.base import AdapterError
 from ragnoz.cache import StageCache
+from ragnoz.evaluation import evaluate_item
 from ragnoz.runner import PipelineRunner, _jsonable
 from ragnoz.schemas import GoldenItem, QuestionTrace
 
@@ -137,3 +138,12 @@ def test_raw_load_documents_failure_is_wrapped_as_adapter_error(tmp_path):
     runner = PipelineRunner(LoadDocumentsFailsAdapter(), cache=StageCache(tmp_path / "cache"))
     with pytest.raises(AdapterError, match="Doküman yükleme"):
         runner.run([item()])
+
+
+def test_adapter_answer_with_clarify_options_is_scored_as_clarification(tmp_path):
+    question = GoldenItem(id="Q1", question="Hangi model?", type="ambiguous", expected_behavior="clarify",
+                          clarify_options=["A", "B"])
+    adapter = FakeAdapter(tmp_path, answer={"text": "Hangisi?", "clarify_options": ["A", "B"]})
+    trace = PipelineRunner(adapter, cache=StageCache(tmp_path / "cache")).run([question])[0]
+    assert trace.route == "clarified"
+    assert evaluate_item(question, trace).correct is True

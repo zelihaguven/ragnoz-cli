@@ -87,7 +87,8 @@ class PipelineRunner:
                                      lambda query=query, context=context: self.adapter.generate(query, context))
                 trace = QuestionTrace.model_validate({
                     "question_id": item.id, "question": query, "answer": answer,
-                    "route": "answered", "candidates": candidates, "ranked": ranked,
+                    "route": "clarified" if isinstance(answer, dict) and answer.get("clarify_options") else "answered",
+                    "candidates": candidates, "ranked": ranked,
                     "context": context, "observability": "L3",
                 })
                 traces.append(trace)
