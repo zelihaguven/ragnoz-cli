@@ -102,3 +102,14 @@ def test_import_jsonl_keeps_unicode_line_separators_and_bom_inside_one_row(tmp_p
     traces = import_jsonl(path)
     assert traces[0].answer is not None
     assert traces[0].answer.text == "ilk\u2028ikinci\x85son"
+
+
+def test_import_jsonl_infers_observability_from_the_lists_that_are_present(tmp_path: Path):
+    chunk = [{"doc_id": "d1", "text": "x"}]
+    path = _write(tmp_path / "t.jsonl", [
+        {"question_id": "Q0", "answer": "a"},
+        {"question_id": "Q1", "answer": "a", "context_chunks": chunk},
+        {"question_id": "Q2", "answer": "a", "candidates": chunk, "ranked": chunk, "context": chunk},
+        {"question_id": "Q3", "answer": "a", "observability": "L3"},
+    ])
+    assert [t.observability for t in import_jsonl(path)] == ["L0", "L1", "L2", "L3"]

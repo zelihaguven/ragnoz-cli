@@ -123,9 +123,9 @@ class QuestionTrace(BaseModel):
         if value:
             return value
         data = info.data
-        if "candidates" in data and "ranked" in data and "context" in data:
+        if data.get("candidates") and data.get("ranked"):
             return "L2"
-        if "context" in data:
+        if data.get("context") or data.get("ranked"):
             return "L1"
         return "L0"
 
