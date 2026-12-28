@@ -11,6 +11,7 @@ from rich.markup import escape
 from rich.table import Table
 
 from ragnoz import __version__
+from ragnoz.adapters.base import AdapterError
 from ragnoz.cache import StageCache
 from ragnoz.cli._shared import (
     _evaluate_adapter_instance,
@@ -36,13 +37,11 @@ def _run_eval(golden_path: str | Path, trace_path: str | Path) -> tuple[list[Any
     return items, traces, result
 
 
-def _run_adapter(adapter_spec: str, golden: Path, cache_dir: Path, no_cache: bool) -> tuple[Any, list[QuestionTrace], dict[str, Any], dict[str, Any]]:
+def _run_adapter(adapter_spec: str, items: list[Any], cache_dir: Path, no_cache: bool) -> tuple[list[QuestionTrace], dict[str, Any], dict[str, Any]]:
     adapter = _load_adapter(adapter_spec)
-    items = load_golden(golden)
-    traces, evaluated, diagnosis = _evaluate_adapter_instance(
+    return _evaluate_adapter_instance(
         adapter, items, StageCache(cache_dir), no_cache, run_id=adapter_spec,
     )
-    return items, traces, evaluated, diagnosis
 
 
 @app.command("import")
@@ -82,8 +81,11 @@ def run_command(
     no_cache: bool = typer.Option(False, "--no-cache"),
 ) -> None:
     """Altı aşamalı adapter pipeline'ını çalıştır, ölç ve yerel artefaktları yaz."""
+    items = load_golden(golden)
     try:
-        items, traces, result, diagnosis = _run_adapter(adapter, golden, cache_dir, no_cache)
+        traces, result, diagnosis = _run_adapter(adapter, items, cache_dir, no_cache)
+    except (AdapterError, typer.BadParameter):
+        raise  # Bu mesajlar ham hata metni taşımaz; nedeni kullanıcıya göster.
     except Exception as exc:
         console.print(f"[red]Adapter çalıştırılamadı:[/red] {type(exc).__name__}; ham hata metni gizlilik için atlandı.")
         raise typer.Exit(1) from exc

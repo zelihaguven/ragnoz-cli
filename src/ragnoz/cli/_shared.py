@@ -115,7 +115,10 @@ def _load_adapter(specification: str) -> Any:
             if sys.path and sys.path[0] == parent:
                 sys.path.pop(0)
     else:
-        module = importlib.import_module(source)
+        try:
+            module = importlib.import_module(source)
+        except ModuleNotFoundError as exc:
+            raise typer.BadParameter(f"Adapter modülü bulunamadı: {exc.name}") from exc
     factory = getattr(module, name, None)
     if not callable(factory):
         raise typer.BadParameter(f"Adapter factory bulunamadı: {specification}")

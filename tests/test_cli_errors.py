@@ -48,3 +48,36 @@ def test_broken_yaml_and_python_sources_end_with_a_message(tmp_path: Path):
         assert result.exit_code == 1
         assert isinstance(result.exception, SystemExit), result.exception
         assert "Girdi okunamadı" in result.output
+
+
+_ADAPTER_WITHOUT_CORPUS = '''
+class Adapter:
+    def load_documents(self): raise RuntimeError("authorization=never-print-this")
+    def chunk(self, documents): return documents
+    def index(self, chunks): return chunks
+    def retrieve(self, question, index): return index
+    def generate(self, question, context): return "Paris"
+    def with_experiment(self, recommendation_id): return self
+def build(): return Adapter()
+'''
+
+
+def test_adapter_failures_say_which_step_failed_without_the_raw_error(tmp_path: Path):
+    adapter = tmp_path / "adapter.py"
+    adapter.write_text(_ADAPTER_WITHOUT_CORPUS, encoding="utf-8")
+    broken_golden = tmp_path / "golden.jsonl"
+    broken_golden.write_text('{"question": "A?"}\n', encoding="utf-8")
+    cache = ["--cache-dir", str(tmp_path / "cache")]
+    for args, expected in [
+        (["run", "--golden", GOLDEN, "--adapter", "no-colon"], "module:function"),
+        (["run", "--golden", GOLDEN, "--adapter", "no_such_module:build"], "no_such_module"),
+        (["run", "--golden", GOLDEN, "--adapter", f"{adapter}:missing"], "factory bulunamadı"),
+        (["run", "--golden", str(broken_golden), "--adapter", f"{adapter}:build"], "satır 1: id"),
+        (["run", "--golden", GOLDEN, "--adapter", f"{adapter}:build"], "Doküman yükleme aşaması başarısız (RuntimeError)"),
+        (["experiment", "run", "rec-001", "--golden", GOLDEN, "--adapter", f"{adapter}:build"], "Doküman yükleme"),
+    ]:
+        result = runner.invoke(app, args + cache)
+        assert result.exit_code != 0
+        assert isinstance(result.exception, SystemExit), result.exception
+        assert expected in " ".join(result.output.replace("│", " ").split()), result.output
+        assert "never-print-this" not in result.output
