@@ -11,7 +11,8 @@ from ragnoz.statistics import wilson_ci
 
 
 def normalize_text(value: str) -> str:
-    value = unicodedata.normalize("NFKC", value).casefold()
+    # "İ".casefold() ardında birleşen nokta (U+0307) bırakır; silinmezse "İstanbul" ≠ "istanbul" olur.
+    value = unicodedata.normalize("NFKC", value).casefold().replace("\u0307", "")
     value = re.sub(r"[^\w]+", " ", value, flags=re.UNICODE)
     return " ".join(value.split())
 

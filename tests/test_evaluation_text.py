@@ -21,3 +21,8 @@ def _evaluate(golden: dict, answer: str, **trace: object):
 ])
 def test_expected_number_must_not_match_inside_a_longer_number(expected: str, answer: str, correct: bool):
     assert _evaluate({"expected_answer": expected}, answer).correct is correct
+
+
+@pytest.mark.parametrize(("expected", "answer"), [("İstanbul", "istanbul'dur"), ("istanbul", "Cevap: İSTANBUL.")])
+def test_turkish_dotted_capital_i_matches_its_lowercase(expected: str, answer: str):
+    assert _evaluate({"expected_answer": expected}, answer).correct is True
