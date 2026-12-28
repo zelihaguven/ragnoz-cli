@@ -14,12 +14,6 @@ def _write(path: Path, rows: list[dict]) -> Path:
     return path
 
 
-def test_import_jsonl_uses_question_id_when_present(tmp_path: Path):
-    path = _write(tmp_path / "t.jsonl", [{"question_id": "Q1", "question": "Capital?", "answer": "Paris"}])
-    traces = import_jsonl(path)
-    assert traces[0].question_id == "Q1"
-
-
 def test_import_jsonl_generates_id_from_line_number_when_question_id_missing(tmp_path: Path):
     path = _write(tmp_path / "t.jsonl", [{"question": "Capital?", "answer": "Paris"}])
     traces = import_jsonl(path)

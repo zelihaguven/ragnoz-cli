@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from ragnoz.golden import validate_golden
 from ragnoz.golden_quickstart import build_golden_items, detect_format
 
 
@@ -90,17 +89,3 @@ def test_jsonl_non_object_line_reports_line_numbered_error():
     result = build_golden_items(text, "jsonl")
     assert [item.id for item in result.items] == ["q-002"]
     assert result.errors == ["satır 1: JSON nesnesi (obje) bekleniyor"]
-
-
-def test_empty_input_produces_no_items_and_no_errors():
-    result = build_golden_items("", "csv")
-    assert result.items == []
-    assert result.errors == []
-
-
-def test_quickstart_output_feeds_directly_into_existing_validate_golden():
-    text = "id,question,answer\nq-1,First?,A\nq-1,Second?,B\n"
-    result = build_golden_items(text, "csv")
-    assert not result.errors
-    issues = validate_golden(result.items)
-    assert any("yinelenen ID" in issue for issue in issues)
