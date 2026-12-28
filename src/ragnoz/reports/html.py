@@ -50,7 +50,8 @@ def render_html(
     for key, value in metrics.items():
         if isinstance(value, (float, int)) or value is None:
             display = "—" if value is None else (f"{value:.3f}" if isinstance(value, float) else str(value))
-            metric_cards.append(f'<div class="metric"><small>{_safe(key, redact)}</small><strong>{display}</strong><span>n={metrics.get("n", 0)}</span></div>')
+            n_key = "retrieval_n" if "@" in key else "abstain_n" if key == "abstain_recall" else "n"
+            metric_cards.append(f'<div class="metric"><small>{_safe(key, redact)}</small><strong>{display}</strong><span>n={metrics.get(n_key, 0)}</span></div>')
     row_html = "".join(
         f'<tr><td>{_safe(row.get("question_id"), False)}</td><td>{_safe(row.get("attribution"), False)}</td>'
         f'<td>{"✓" if row.get("correct") else "×" if row.get("correct") is False else "—"}</td>'

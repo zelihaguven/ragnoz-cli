@@ -59,3 +59,11 @@ def test_golden_quote_validation_normalizes_punctuation_and_unicode():
                       evidence=[{"doc_id": "w", "quote": "Charles Babbage's proposed mechanical computer"}])
     corpus = {"w": "Charles Babbage’s proposed mechanical, computer."}
     assert validate_golden([item], corpus) == []
+
+
+def test_html_report_shows_each_metric_with_its_own_sample_size():
+    metrics = {"n": 40, "retrieval_n": 32, "abstain_n": 8, "accuracy": 0.5, "hit@5": 0.25, "abstain_recall": 0.75}
+    report = render_html({"metrics": metrics, "items": []})
+    assert "<small>accuracy</small><strong>0.500</strong><span>n=40</span>" in report
+    assert "<small>hit@5</small><strong>0.250</strong><span>n=32</span>" in report
+    assert "<small>abstain_recall</small><strong>0.750</strong><span>n=8</span>" in report
