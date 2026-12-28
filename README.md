@@ -61,7 +61,7 @@ Aşama hataları `SYS_ERROR` olarak izlenir; ham hata metni iz dosyasına yazıl
 ragnoz demo init
 ragnoz demo run --pipeline all|naive|advanced|broken
 ragnoz golden validate GOLDEN.jsonl [--corpus pages.json]
-ragnoz golden quickstart [--from qa.csv|qa.jsonl|qa.md] [--output golden.jsonl] [--corpus pages.json]
+ragnoz golden quickstart [--from qa.csv|qa.jsonl|qa.md] [--output golden.jsonl] [--corpus pages.json] [--force]
 ragnoz import TRACES.jsonl [--mapping mapping.json] [--output .ragnoz/imported.jsonl]
 ragnoz run --golden GOLDEN.jsonl --adapter package.module:factory [--no-cache]
 ragnoz eval --golden GOLDEN.jsonl --traces TRACES.jsonl
@@ -76,7 +76,7 @@ ragnoz inspect adapter.py [--output architecture.draft.yaml]
 ragnoz architecture approve architecture.draft.yaml [--output architecture.yaml]
 ```
 
-Henüz golden set'in yoksa `golden quickstart`, gevşek bir CSV/JSONL/markdown soru-cevap listesini şemaya uygun bir `golden.jsonl`'a çevirir ve otomatik olarak `golden validate` çalıştırır; eksik/bozuk satırları satır numarasıyla bildirir. Derdini "elindeki golden set" veya "rule id" dilinde değil, kendi kelimelerinle anlatmak istiyorsan `triage` kullanılır — aşağıdaki örneklere bakın.
+Henüz golden set'in yoksa `golden quickstart`, gevşek bir CSV/JSONL/markdown soru-cevap listesini şemaya uygun bir `golden.jsonl`'a çevirir ve otomatik olarak `golden validate` çalıştırır; eksik/bozuk satırları satır numarasıyla bildirir. Çıktı dosyası zaten varsa durur; üzerine yazmak için `--force` gerekir. Derdini "elindeki golden set" veya "rule id" dilinde değil, kendi kelimelerinle anlatmak istiyorsan `triage` kullanılır — aşağıdaki örneklere bakın.
 
 `experiment run` adapter yolunda `with_experiment(rec_id)` hook’u; `ablate` yolunda `with_ablation(type, module)` hook’u ister. Hook yoksa araç sonucu `inconclusive` bırakır, başarılı deney gibi göstermez. Deney geçiş tablosu, exact McNemar sonucu ve yüzde 95 eşleştirilmiş bootstrap aralığı rapora yazılır. Başarı için önceden belirlenmiş eşiklerin geçilmesi gerekir; aksi halde öneri yüksek güvene yükseltilmez.
 

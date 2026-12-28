@@ -38,8 +38,13 @@ def golden_quickstart(
     output: Path = typer.Option(Path("golden.jsonl"), "--output", help="Üretilecek altın set dosyası."),
     fmt: str | None = typer.Option(None, "--format", help="csv, jsonl veya markdown; verilmezse içerikten tahmin edilir."),
     corpus: Path | None = typer.Option(None, "--corpus", exists=True, readable=True, help="golden validate için opsiyonel korpus JSON'u."),
+    force: bool = typer.Option(False, "--force", help="Var olan çıktı dosyasının üzerine yaz."),
 ) -> None:
     """Gevşek soru-cevap verisinden (CSV/JSONL/markdown tablo) altın set üret ve doğrula."""
+    if output.exists() and not force:
+        console.print(f"[red]{escape(str(output))} zaten var; üzerine yazılmadı.[/red] "
+                      "Başka bir --output verin veya üzerine yazmak için --force ekleyin.")
+        raise typer.Exit(1)
     text = source.read_text(encoding="utf-8") if source else sys.stdin.read()
     result = build_golden_items(text, fmt or (source.suffix.lstrip(".") if source else None))
     if not result.items and not result.errors:

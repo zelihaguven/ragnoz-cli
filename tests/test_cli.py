@@ -148,11 +148,28 @@ def test_golden_quickstart_all_rows_invalid_exits_nonzero(tmp_path: Path):
     source.write_text("question,answer,type\nQ1?,A1,not-a-real-type\nQ2?,A2,also-bogus\n", encoding="utf-8")
     output = tmp_path / "golden.jsonl"
     output.write_text("önceki altın set\n", encoding="utf-8")
-    result = runner.invoke(app, ["golden", "quickstart", "--from", str(source), "--output", str(output)])
+    result = runner.invoke(app, ["golden", "quickstart", "--from", str(source), "--output", str(output), "--force"])
     assert result.exit_code == 1, result.output
     assert "satır" in result.output
     assert "Hiçbir geçerli kayıt üretilemedi" in result.output
     assert output.read_text(encoding="utf-8") == "önceki altın set\n"
+
+
+def test_golden_quickstart_overwrites_an_existing_file_only_with_force(tmp_path: Path):
+    source, output = tmp_path / "qa.csv", tmp_path / "golden.jsonl"
+    source.write_text("question,answer\nQ1?,A1\n", encoding="utf-8")
+    output.write_text("önceki altın set\n", encoding="utf-8")
+    command = ["golden", "quickstart", "--from", str(source), "--output", str(output)]
+
+    refused = runner.invoke(app, command)
+    assert refused.exit_code == 1
+    assert "zaten var" in refused.output
+    assert "--force" in refused.output
+    assert output.read_text(encoding="utf-8") == "önceki altın set\n"
+
+    forced = runner.invoke(app, [*command, "--force"])
+    assert forced.exit_code == 0, forced.output
+    assert "Q1?" in output.read_text(encoding="utf-8")
 
 
 def test_golden_validate_happy_path_reports_count_and_hash(tmp_path: Path):
