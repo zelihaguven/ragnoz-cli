@@ -17,13 +17,29 @@ def normalize_text(value: str) -> str:
     return " ".join(value.split())
 
 
+_IN_NUMBER = "\ue000"  # Metinde bulunmayan özel karakter: "12,5" içindeki ayraç, "12, 5" ile karışmasın.
+
+
+def _join_number(match: re.Match[str]) -> str:
+    """Tek ayraçlı veya binlik gruplu sayıyı bütün tut; tarih ve sürüm (12.05.2024) ayrı sayılar olarak kalır."""
+    number, zeros = re.fullmatch(r"(.+?)([.,]0{1,2})?", match.group()).groups("")  # type: ignore[union-attr]
+    if re.fullmatch(r"\d+[.,]\d+|\d{1,3}([.,])\d{3}(?:\1\d{3})*(?:[.,]\d+)?", number):
+        number = re.sub(r"[.,]", _IN_NUMBER, number)
+    return number + zeros
+
+
+def _searchable(text: str) -> str:
+    joined = re.sub(r"\d+(?:[.,]\d+)+", _join_number, text)
+    return _IN_NUMBER.join(normalize_text(part) for part in joined.split(_IN_NUMBER))
+
+
 def _contains(haystack: str, needle: str) -> bool:
-    """Alt dize araması; sayıyla başlayan/biten ifade daha uzun bir sayının parçası sayılmaz (12 ≠ 2012)."""
-    pattern = re.escape(needle)
+    """Alt dize araması; sayıyla başlayan/biten ifade daha uzun bir sayının parçası sayılmaz (12 ≠ 2012, 12,5)."""
+    pattern = re.sub(r"(?<=\d)\\ (?=\d)", f"[ {_IN_NUMBER}]", re.escape(needle))
     if needle[:1].isdigit():
-        pattern = r"(?<!\d)" + pattern
+        pattern = rf"(?<!\d)(?<!\d{_IN_NUMBER})" + pattern
     if needle[-1:].isdigit():
-        pattern += r"(?!\d)"
+        pattern += rf"(?!{_IN_NUMBER}?\d)"
     return re.search(pattern, haystack) is not None
 
 
@@ -98,11 +114,12 @@ def _is_correct(item: GoldenItem, text: str, abstained: bool, route: str, choice
     if abstained or route in {"abstained", "clarified"}:
         return False, "Yanıt beklenirken sistem reddetti veya netleştirme istedi."
     norm = normalize_text(text)
-    phrases_ok = (all(_contains(norm, normalize_text(x)) for x in item.must_include)
-                  and not any(_contains(norm, normalize_text(x)) for x in item.must_not_include))
+    searchable = _searchable(text)
+    phrases_ok = (all(_contains(searchable, normalize_text(x)) for x in item.must_include)
+                  and not any(_contains(searchable, normalize_text(x)) for x in item.must_not_include))
     if item.expected_answer:
         expected = normalize_text(item.expected_answer)
-        if _contains(norm, expected) and phrases_ok:
+        if _contains(searchable, expected) and phrases_ok:
             return True, "Normalize cevap beklenen yanıtı ve içerik kısıtlarını karşıladı."
     if item.expected_values:
         actual_numbers = _float_numbers(text)

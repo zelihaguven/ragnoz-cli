@@ -60,3 +60,20 @@ def test_evidence_quote_split_by_a_line_break_is_still_found():
                        "balık", candidates=chunks, ranked=chunks, context=chunks)
     assert result.evidence_in_context is True
     assert result.attribution == "GEN_WRONG_OTHER"
+
+
+@pytest.mark.parametrize(("expected", "answer", "correct"), [
+    ("12", "Oran 12,5", False),
+    ("12", "Oran 12.5", False),
+    ("5", "Oran 12,5", False),
+    ("12", "Toplam 12.500 lira", False),
+    ("1.234", "Toplam 1.234,56 lira", False),
+    ("12", "Toplam 12,00 lira", True),
+    ("12", "Sayılar 12, 5 ve 7", True),
+    ("12,5", "Oran 12.5", True),
+    ("1 234", "Toplam 1.234 kişi", True),
+    ("2024", "12.05.2024 günü", True),
+    ("3", "Sürüm 3.12.1", True),
+])
+def test_expected_number_must_not_match_part_of_a_decimal_or_grouped_number(expected: str, answer: str, correct: bool):
+    assert _evaluate({"expected_answer": expected}, answer).correct is correct
