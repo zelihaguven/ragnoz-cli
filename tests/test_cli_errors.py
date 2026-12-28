@@ -95,3 +95,21 @@ def test_diagnose_accepts_short_string_modules_and_rejects_a_module_list(tmp_pat
     result = runner.invoke(app, args)
     assert result.exit_code == 1
     assert "Mimari dosyası kullanılamadı" in result.output
+
+
+@pytest.mark.parametrize(("content", "message"), [
+    ("düz metin", "kayıt listesi"),
+    ("foo: 1", "kayıt listesi"),
+    ("- a", "golden.yaml kayıt 1"),
+    ("- {id: Q1, question: Soru}\n- {id: Q2}", "golden.yaml kayıt 2: question"),
+])
+def test_yaml_golden_that_is_not_a_record_list_is_rejected_with_a_message(tmp_path: Path, content: str, message: str):
+    golden, traces = tmp_path / "golden.yaml", tmp_path / "traces.jsonl"
+    golden.write_text(content, encoding="utf-8")
+    traces.write_text("", encoding="utf-8")
+    for command in (["golden", "validate", str(golden)], ["eval", "--golden", str(golden), "--traces", str(traces),
+                                                          "--output", str(tmp_path / "runs")]):
+        result = runner.invoke(app, command)
+        assert result.exit_code == 1
+        assert isinstance(result.exception, SystemExit)
+        assert message in " ".join(result.output.split())

@@ -115,13 +115,13 @@ def test_diagnose_accepts_approved_architecture_end_to_end(tmp_path: Path):
     assert record["profile"] is not None
 
 
-def _diagnose_approved(tmp_path: Path, adapter_source: str, pipeline: str = "broken") -> dict:
+def _diagnose_approved(tmp_path: Path, adapter_source: str) -> dict:
     adapter, draft, approved = tmp_path / "adapter.py", tmp_path / "draft.yaml", tmp_path / "architecture.yaml"
     adapter.write_text(adapter_source, encoding="utf-8")
     runner.invoke(app, ["inspect", str(adapter), "--output", str(draft)])
     runner.invoke(app, ["architecture", "approve", str(draft), "--output", str(approved)])
     traces, output = tmp_path / "traces.jsonl", tmp_path / "diagnosis.json"
-    write_jsonl(build_demo_traces(pipeline, load_demo_items()), traces)
+    write_jsonl(build_demo_traces("broken", load_demo_items()), traces)
     result = runner.invoke(app, ["diagnose", "--golden", str(demo_path() / "golden.jsonl"), "--traces", str(traces),
                                  "--architecture", str(approved), "--output", str(output)])
     assert result.exit_code == 0, result.output

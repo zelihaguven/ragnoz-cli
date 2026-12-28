@@ -35,10 +35,16 @@ def load_golden(path: str | Path) -> list[GoldenItem]:
         return items
     raw: Any = yaml.safe_load(text)
     if isinstance(raw, dict):
-        raw = raw.get("items", raw.get("questions", []))
+        raw = raw.get("items", raw.get("questions"))
     if not isinstance(raw, list):
-        raise TypeError("Altın seti bir kayıt listesi veya items alanı içermeli.")
-    return [GoldenItem.model_validate(row) for row in raw]
+        raise ValueError(f"{source.name}: altın seti bir kayıt listesi veya items alanı içermeli.")  # noqa: TRY004 - girdi hatası
+    records: list[GoldenItem] = []
+    for number, row in enumerate(raw, 1):
+        try:
+            records.append(GoldenItem.model_validate(row))
+        except ValidationError as exc:
+            raise ValueError(f"{source.name} kayıt {number}: {format_validation_error(exc)}") from exc
+    return records
 
 
 def golden_hash(items: list[GoldenItem]) -> str:

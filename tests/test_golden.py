@@ -54,7 +54,7 @@ def test_load_golden_reads_yaml_questions_key(tmp_path: Path):
 def test_load_golden_rejects_non_list_payload(tmp_path: Path):
     path = tmp_path / "golden.yaml"
     path.write_text(yaml.safe_dump({"items": "not-a-list"}), encoding="utf-8")
-    with pytest.raises(TypeError):
+    with pytest.raises(ValueError, match="kayıt listesi"):
         load_golden(path)
 
 
