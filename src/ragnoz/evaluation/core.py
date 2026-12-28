@@ -93,9 +93,11 @@ def _is_correct(item: GoldenItem, text: str, abstained: bool, route: str, choice
     if abstained or route in {"abstained", "clarified"}:
         return False, "Yanıt beklenirken sistem reddetti veya netleştirme istedi."
     norm = normalize_text(text)
+    phrases_ok = (all(_contains(norm, normalize_text(x)) for x in item.must_include)
+                  and not any(_contains(norm, normalize_text(x)) for x in item.must_not_include))
     if item.expected_answer:
         expected = normalize_text(item.expected_answer)
-        if _contains(norm, expected) and all(_contains(norm, normalize_text(x)) for x in item.must_include) and not any(_contains(norm, normalize_text(x)) for x in item.must_not_include):
+        if _contains(norm, expected) and phrases_ok:
             return True, "Normalize cevap beklenen yanıtı ve içerik kısıtlarını karşıladı."
     if item.expected_values:
         actual_numbers = _float_numbers(text)
@@ -119,7 +121,7 @@ def _is_correct(item: GoldenItem, text: str, abstained: bool, route: str, choice
         ]
         values_match = all(matched) if item.expected_values_mode == "all" else any(matched)
         unit_match = not item.unit or normalize_text(item.unit) in norm
-        if values_match and unit_match:
+        if values_match and unit_match and phrases_ok:
             return True, "Beklenen sayısal değer tolerans/aralık kuralıyla bulundu."
     if item.expected_min is not None or item.expected_max is not None:
         actual_numbers = _float_numbers(text)
@@ -128,9 +130,10 @@ def _is_correct(item: GoldenItem, text: str, abstained: bool, route: str, choice
             and (item.expected_max is None or value <= item.expected_max + item.numeric_tolerance)
             for value in actual_numbers
         ]
-        if any(in_range) and (not item.unit or normalize_text(item.unit) in norm):
+        if any(in_range) and phrases_ok and (not item.unit or normalize_text(item.unit) in norm):
             return True, "Yanıt beklenen sayısal aralık ve birimle eşleşti."
-    if item.must_include and all(_contains(norm, normalize_text(x)) for x in item.must_include) and not any(_contains(norm, normalize_text(x)) for x in item.must_not_include):
+    has_numeric_target = bool(item.expected_values) or item.expected_min is not None or item.expected_max is not None
+    if item.must_include and phrases_ok and not has_numeric_target:
         return True, "Zorunlu ifadeler bulundu ve yasaklı ifadeler yok."
     return False, "Cevap beklenen içerikle eşleşmedi."
 

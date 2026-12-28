@@ -44,3 +44,11 @@ def test_wrong_number_with_expected_value_in_context_is_an_extraction_error():
     result = _evaluate({"type": "numeric", "expected_values": [8849.0], "evidence": [{"doc_id": "d", "quote": "8849"}]},
                        "8000 metre", candidates=chunks, ranked=chunks, context=chunks)
     assert result.attribution == "GEN_NUMBER_EXTRACTION"
+
+
+@pytest.mark.parametrize("numeric", [{"expected_values": [5]}, {"expected_min": 4, "expected_max": 6}])
+def test_numeric_match_still_respects_required_and_forbidden_phrases(numeric: dict):
+    assert _evaluate({**numeric, "must_include": ["metre"]}, "5 kilo").correct is False
+    assert _evaluate({**numeric, "must_not_include": ["tahminen"]}, "tahminen 5").correct is False
+    assert _evaluate({**numeric, "must_include": ["metre"]}, "5 metre").correct is True
+    assert _evaluate({**numeric, "must_include": ["metre"]}, "9 metre").correct is False
