@@ -52,3 +52,11 @@ def test_numeric_match_still_respects_required_and_forbidden_phrases(numeric: di
     assert _evaluate({**numeric, "must_not_include": ["tahminen"]}, "tahminen 5").correct is False
     assert _evaluate({**numeric, "must_include": ["metre"]}, "5 metre").correct is True
     assert _evaluate({**numeric, "must_include": ["metre"]}, "9 metre").correct is False
+
+
+def test_evidence_quote_split_by_a_line_break_is_still_found():
+    chunks = [{"doc_id": "d", "text": "Kutup ayısı\n  deniz buzunda avlanır."}]
+    result = _evaluate({"expected_answer": "fok", "evidence": [{"doc_id": "d", "quote": "Kutup ayısı deniz buzunda"}]},
+                       "balık", candidates=chunks, ranked=chunks, context=chunks)
+    assert result.evidence_in_context is True
+    assert result.attribution == "GEN_WRONG_OTHER"

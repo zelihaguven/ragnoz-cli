@@ -31,12 +31,17 @@ def _chunk_has_evidence(chunk: ScoredChunk, item: GoldenItem) -> bool:
     return any(_chunk_matches(chunk, evidence) for evidence in item.evidence)
 
 
+def _fold(value: str) -> str:
+    """Büyük/küçük harf ve satır sonu farkını yok say; PDF metninde alıntı satır ortasında bölünebilir."""
+    return " ".join(value.casefold().split())
+
+
 def _chunk_matches(chunk: ScoredChunk, evidence: Any) -> bool:
     if chunk.doc_id != evidence.doc_id:
         return False
     if evidence.page is not None and chunk.page is not None and str(evidence.page) != str(chunk.page):
         return False
-    if evidence.quote and evidence.quote.casefold() not in chunk.text.casefold():
+    if evidence.quote and _fold(evidence.quote) not in _fold(chunk.text):
         if evidence.char_start is None or evidence.char_end is None:
             return False
         if not (chunk.char_start is not None and chunk.char_end is not None and
