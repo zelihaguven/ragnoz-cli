@@ -19,7 +19,7 @@ def normalize_text(value: str) -> str:
 
 
 _IN_NUMBER = "\ue000"  # Metinde bulunmayan özel karakter: "12,5" içindeki ayraç, "12, 5" ile karışmasın.
-_LATIN = "[a-z\u00c0-\u024f\u1e00-\u1eff]"
+_LATIN = re.compile("[a-z\u00c0-\u024f\u1e00-\u1eff]")
 
 
 def _join_number(match: re.Match[str]) -> str:
@@ -43,11 +43,14 @@ def _contains(haystack: str, needle: str) -> bool:
     pattern = re.sub(r"(?<=\d)\\ (?=\d)", f"[ {_IN_NUMBER}]", re.escape(needle))
     if needle[:1].isdigit():
         pattern = rf"(?<!\d)(?<!\d{_IN_NUMBER})" + pattern
-    elif re.match(_LATIN, needle):
-        pattern = f"(?<!{_LATIN})" + pattern
     if needle[-1:].isdigit():
         pattern += rf"(?!{_IN_NUMBER}?\d)"
-    return re.search(pattern, haystack) is not None
+    starts_word = _LATIN.match(needle) is not None
+    compiled = re.compile(pattern)
+    match = compiled.search(haystack)
+    while match and starts_word and match.start() and _LATIN.match(haystack, match.start() - 1):
+        match = compiled.search(haystack, match.start() + 1)
+    return match is not None
 
 
 def _turkish_lower(value: str) -> str:
@@ -56,9 +59,14 @@ def _turkish_lower(value: str) -> str:
 
 def _phrase_finder(text: str) -> Callable[[str], bool]:
     """Büyük I hem i hem ı olabilir (IBM, IŞIK); iki okuma da denenir. Küçük i ve ı hep farklı kalır."""
-    plain, turkish = _searchable(text), _searchable(_turkish_lower(text))
-    return lambda phrase: (_contains(plain, normalize_text(phrase))
-                           or _contains(turkish, normalize_text(_turkish_lower(phrase))))
+    plain = _searchable(text)
+
+    def found_in(phrase: str) -> bool:
+        if _contains(plain, normalize_text(phrase)):
+            return True
+        return "I" in text + phrase and _contains(_searchable(_turkish_lower(text)), normalize_text(_turkish_lower(phrase)))
+
+    return found_in
 
 
 def _chunk_has_evidence(chunk: ScoredChunk, item: GoldenItem) -> bool:
