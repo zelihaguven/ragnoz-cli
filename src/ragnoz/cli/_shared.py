@@ -173,6 +173,10 @@ def _print_metrics(metrics: dict[str, Any], title: str = "Evaluation") -> None:
     console.print(table)
     if metrics.get("n", 0) < 30:
         console.print("[yellow]Uyarı: küçük örneklem (n < 30); aralıklar geniş olabilir.[/yellow]")
+    missing = metrics.get("missing_question_ids", [])
+    if missing:
+        console.print(f"[yellow]Uyarı: {len(missing)} altın sorunun izi yok, ölçüme girmedi (question_id eşleşmeli):[/yellow] "
+                      f"{escape(', '.join(missing[:5]))}{' …' if len(missing) > 5 else ''}")
     counts = metrics.get("attribution_counts", {})
     if counts:
         console.print("Atıf:", ", ".join(f"{key}={value}" for key, value in sorted(counts.items())))

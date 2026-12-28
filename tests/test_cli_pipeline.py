@@ -92,3 +92,13 @@ def test_compare_command_accepts_square_brackets_in_question_ids(tmp_path: Path)
                                  "--golden", str(golden), "--output", str(tmp_path / "compare.json")])
     assert result.exit_code == 0, result.output
     assert "[/b]1" in result.output
+
+
+def test_eval_warns_when_golden_questions_have_no_trace(tmp_path: Path):
+    traces = tmp_path / "traces.jsonl"
+    traces.write_text(json.dumps({"question_id": "other", "answer": "Paris"}) + "\n", encoding="utf-8")
+    result = runner.invoke(app, ["eval", "--golden", str(_write_golden(tmp_path)), "--traces", str(traces),
+                                 "--output", str(tmp_path / "runs")])
+    assert result.exit_code == 0, result.output
+    assert "1 altın sorunun izi yok" in " ".join(result.output.split())
+    assert "Q1" in result.output
