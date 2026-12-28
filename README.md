@@ -104,10 +104,10 @@ AP-05 Reddetme mekanizması yok / zayıf — cevapsız soru 8/8 reddedilmedi (e�
 AP-01 Parça × top_k bağlam bütçesini aşıyor — 1024×12=12288 token; pencere bütçesi=7372 (eşik parça×top_k ≤0.9×8192)
 AP-04 top_k yüksek: dikkat dağılması olasılığı — top_k=12; bağlam kanıtlı yanlış=5 (eşik top_k≥10 ve ≥5 kanıtlı yanlış)
 AP-07 Soru ve belge dili uyumsuzluğu olabilir — aday hit en=0.00, tr=0.50 (eşik dil farkı ≥0.20; grup başına ≥10)
-rec-001  generation: Reddetme kuralı ve yapılandırılmış bulunamadı yanıtı ekleyin.
-rec-002  context: Parça boyutunu veya top_k'yı düşürüp truncation oranını ölçün.
-rec-003  post_retrieval.context: top_k=3/5/10 taraması yapın; sonucu ayrı doğrulama sorularında teyit edin.
-rec-004  retrieval.embedding: Çok dilli gömme modeli veya BM25 hibrit kolunu deneyin.
+rec-001 [medium] generation: Reddetme kuralı ve yapılandırılmış bulunamadı yanıtı ekleyin.
+rec-002 [low] context: Parça boyutunu veya top_k'yı düşürüp truncation oranını ölçün.
+rec-003 [low] post_retrieval.context: top_k=3/5/10 taraması yapın; sonucu ayrı doğrulama sorularında teyit edin.
+rec-004 [medium] retrieval.embedding: Çok dilli gömme modeli veya BM25 hibrit kolunu deneyin.
 Tanı dosyası: .ragnoz/diagnosis.json
 ```
 
@@ -139,8 +139,8 @@ Eşleşen semptom(lar): irrelevant_answer
 Bu şikayetle ilişkili, ölçülmüş bulgular (tam diagnose çıktısından filtrelendi):
   AP-04 top_k yüksek: dikkat dağılması olasılığı — top_k=12; bağlam kanıtlı yanlış=5 (eşik top_k≥10 ve ≥5 kanıtlı yanlış)
   AP-07 Soru ve belge dili uyumsuzluğu olabilir — aday hit en=0.00, tr=0.50 (eşik dil farkı ≥0.20; grup başına ≥10)
-  → rec-003  post_retrieval.context: top_k=3/5/10 taraması yapın; sonucu ayrı doğrulama sorularında teyit edin.
-  → rec-004  retrieval.embedding: Çok dilli gömme modeli veya BM25 hibrit kolunu deneyin.
+  → rec-003 [low] post_retrieval.context: top_k=3/5/10 taraması yapın; sonucu ayrı doğrulama sorularında teyit edin.
+  → rec-004 [medium] retrieval.embedding: Çok dilli gömme modeli veya BM25 hibrit kolunu deneyin.
 ```
 
 Golden set ve iz dosyan varsa `triage` artık tahmin etmez: tam `ragnoz diagnose` çıktısını üretir ve şikayetinle eşleşen semptomların kuralları (`rules_by_symptom`) ile bulgu/öneri listesini filtreler. `AP-05` ve `AP-01` gibi şikayetle ilgisiz bulgular listeden düşer; hiçbiri uydurulmaz, hepsi `diagnose`'un ürettiği ölçülmüş kümenin bir alt kümesidir.
@@ -153,10 +153,10 @@ Elle bir `architecture.yaml` yazmak istemiyorsan, `ragnoz inspect` adapter dosya
 $ ragnoz inspect my_adapter.py --output architecture.draft.yaml
 
 4 bulgu bulundu (dosya+satır kanıtlı): architecture.draft.yaml
-  my_adapter.py:1  indexing.import = faiss
-  my_adapter.py:6  retrieval.top_k = 8
-  my_adapter.py:6  indexing.chunking.chunk_size = 512
-  my_adapter.py:11  post_retrieval.rerank.method_present = rerank
+  my_adapter.py:1 [import] indexing.import = faiss
+  my_adapter.py:6 [dict-literal-key] retrieval.top_k = 8
+  my_adapter.py:6 [dict-literal-key] indexing.chunking.chunk_size = 512
+  my_adapter.py:11 [method-def] post_retrieval.rerank.method_present = rerank
 Bu bir TASLAKTIR, ölçülmüş girdi değil. Onaylamak için: ragnoz architecture approve architecture.draft.yaml --output architecture.yaml
 ```
 
