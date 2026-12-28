@@ -60,7 +60,11 @@ def _numbers(text: str) -> list[str]:
     for match in matches:
         value = re.sub(r"\s", "", match)
         if "," in value and "." in value:
-            value = value.replace(",", "")
+            # Son ayraç ondalıktır: 1.234,56 (TR) ve 1,234.56 (EN) aynı sayıdır.
+            thousands, decimal = (",", ".") if value.rfind(".") > value.rfind(",") else (".", ",")
+            value = value.replace(thousands, "").replace(decimal, ".")
+        elif re.fullmatch(r"[+-]?\d{1,3}(?:\.\d{3}){2,}", value):
+            value = value.replace(".", "")
         elif "," in value:
             tail = value.rsplit(",", 1)[-1]
             value = value.replace(",", "" if len(tail) == 3 else ".")

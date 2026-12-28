@@ -26,3 +26,14 @@ def test_expected_number_must_not_match_inside_a_longer_number(expected: str, an
 @pytest.mark.parametrize(("expected", "answer"), [("İstanbul", "istanbul'dur"), ("istanbul", "Cevap: İSTANBUL.")])
 def test_turkish_dotted_capital_i_matches_its_lowercase(expected: str, answer: str):
     assert _evaluate({"expected_answer": expected}, answer).correct is True
+
+
+@pytest.mark.parametrize(("value", "answer"), [
+    (1234.56, "Toplam 1.234,56 lira"),
+    (1234.56, "Total 1,234.56 lira"),
+    (1234567, "Nüfus 1.234.567"),
+    (1234567, "Population 1,234,567"),
+    (3.14, "Yaklaşık 3,14"),
+])
+def test_turkish_and_english_number_separators_are_read_the_same(value: float, answer: str):
+    assert _evaluate({"type": "numeric", "expected_values": [value]}, answer).correct is True
