@@ -6,6 +6,7 @@ import json
 import re
 import sys
 import uuid
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -93,7 +94,12 @@ def _write_summary(path: str | Path, result: dict[str, Any], diagnosis: dict[str
 
 
 def _read_traces(path: str | Path) -> list[QuestionTrace]:
-    return import_jsonl(path)
+    traces = import_jsonl(path)
+    repeated = [qid for qid, count in Counter(trace.question_id for trace in traces).items() if count > 1]
+    if repeated:
+        console.print(f"[yellow]Uyarı: {escape(Path(path).name)}: {len(repeated)} question_id birden çok kez geçiyor; "
+                      f"yalnız son satırı ölçülür:[/yellow] {escape(', '.join(repeated[:5]))}{' …' if len(repeated) > 5 else ''}")
+    return traces
 
 
 def _load_adapter(specification: str) -> Any:

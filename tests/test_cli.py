@@ -163,7 +163,7 @@ def test_golden_quickstart_overwrites_an_existing_file_only_with_force(tmp_path:
 
     refused = runner.invoke(app, command)
     assert refused.exit_code == 1
-    assert "zaten var" in refused.output
+    assert "zaten var" in " ".join(refused.output.split())
     assert "--force" in refused.output
     assert output.read_text(encoding="utf-8") == "önceki altın set\n"
 

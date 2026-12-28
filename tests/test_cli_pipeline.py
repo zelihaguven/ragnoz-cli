@@ -102,3 +102,16 @@ def test_eval_warns_when_golden_questions_have_no_trace(tmp_path: Path):
     assert result.exit_code == 0, result.output
     assert "1 altın sorunun izi yok" in " ".join(result.output.split())
     assert "Q1" in result.output
+
+
+def test_eval_warns_when_trace_file_repeats_a_question_id(tmp_path: Path):
+    traces = tmp_path / "traces.jsonl"
+    rows = [{"question_id": "Q1", "answer": "Paris"}, {"question_id": "Q1", "answer": "Lyon"}]
+    traces.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+    result = runner.invoke(app, ["eval", "--golden", str(_write_golden(tmp_path)), "--traces", str(traces),
+                                 "--output", str(tmp_path / "runs")])
+    assert result.exit_code == 0, result.output
+    output = " ".join(result.output.split())
+    assert "traces.jsonl: 1 question_id birden çok kez geçiyor" in output
+    assert "yalnız son satırı ölçülür" in output
+    assert "Q1" in output
