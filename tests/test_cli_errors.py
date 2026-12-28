@@ -81,3 +81,17 @@ def test_adapter_failures_say_which_step_failed_without_the_raw_error(tmp_path: 
         assert isinstance(result.exception, SystemExit), result.exception
         assert expected in " ".join(result.output.replace("│", " ").split()), result.output
         assert "never-print-this" not in result.output
+
+
+def test_diagnose_accepts_short_string_modules_and_rejects_a_module_list(tmp_path: Path):
+    traces, architecture = tmp_path / "traces.jsonl", tmp_path / "architecture.yaml"
+    traces.write_text(VALID_TRACE, encoding="utf-8")
+    args = ["diagnose", "--golden", GOLDEN, "--traces", str(traces), "--architecture", str(architecture),
+            "--output", str(tmp_path / "diagnosis.json")]
+    architecture.write_text("modules:\n  indexing: faiss\n  retrieval: bm25\n", encoding="utf-8")
+    result = runner.invoke(app, args)
+    assert result.exit_code == 0, result.output
+    architecture.write_text("modules: [faiss, bm25]\n", encoding="utf-8")
+    result = runner.invoke(app, args)
+    assert result.exit_code == 1
+    assert "Mimari dosyası kullanılamadı" in result.output

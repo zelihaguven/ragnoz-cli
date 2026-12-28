@@ -55,6 +55,8 @@ def load_architecture(path: str | Path | None) -> dict[str, Any]:
             f"{path} bir inspect taslağıdır (ölçülmüş girdi değil). Önce onaylayın: "
             "ragnoz architecture approve <taslak> --output architecture.yaml"
         )
+    if not isinstance(raw.get("modules") or {}, dict):
+        raise ValueError(f"{path}: 'modules' alanı 'ad: ayar' eşlemesi olmalı.")  # noqa: TRY004 - girdi hatası
     return raw
 
 
@@ -193,9 +195,9 @@ def diagnose(
         add("AP-02", boundary, {"count": len(boundary), "total": len(items)}, impact=len(boundary))
 
     modules = architecture.get("modules", {}) or {}
-    indexing = modules.get("indexing", {}) or {}
+    indexing = modules["indexing"] if isinstance(modules.get("indexing"), dict) else {}
     chunking = indexing.get("chunking", {}) or {}
-    retrieval = modules.get("retrieval", {}) or {}
+    retrieval = modules["retrieval"] if isinstance(modules.get("retrieval"), dict) else {}
     retriever = retrieval.get("retriever", {}) or {}
     chunk_size = int(chunking.get("size_tokens", 0) or 0) if isinstance(chunking, dict) else 0
     top_k = int(architecture.get("top_k", 0) or retrieval.get("top_k", 0) or 0)
