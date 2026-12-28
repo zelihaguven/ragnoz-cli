@@ -20,6 +20,14 @@ Bu proje [Semantic Versioning](https://semver.org/) kullanır. Etiketler kullan�
 - Coverage ölçümü gerçek kodu gösterecek şekilde düzeltildi: `data/demo/adapter.py` ve `data/demo/__init__.py` (son kullanıcıya yönelik örnek kod, kendi test paketimizce hiç çalıştırılmaz) `[tool.coverage.run]` altında `omit` edildi; `[tool.coverage.report] fail_under = 85` eklendi.
 - `tool_version` artık manifest dosyalarında (`run`/`eval` çıktısı) sabit metin değil, `ragnoz.__version__`'den okunuyor.
 
+### Düzeltilenler
+
+- **Eski çalıştırmaların puanı değişebilir.** Cevap karşılaştırması sıkılaştı: beklenen "12" artık "2012" veya "12,5" içinde, "possible" de "impossible" içinde doğru sayılmaz. Buna karşılık İstanbul/istanbul, IŞIK/ışık ve 1.234,56 gibi yazımlar tanınır; satır sonunda bölünen kanıt alıntısı bulunur. Eski sonuçlarla karşılaştırmadan önce iki tarafı da `ragnoz eval` ile yeniden ölçün.
+- **Onaylanan `top_k` ve `chunk_size` artık AP-01 ve AP-04'e ulaşır.** `architecture approve` çıktısı bu kurallarca okunmuyordu; aynı izlerde yeni bulgu görünebilir. `chunk_size` token kabul edilir.
+- `golden quickstart` var olan dosyanın üzerine yazmaz; bunun için `--force` gerekir.
+- Bozuk girdiler (JSON, YAML, liste olmayan altın set) traceback yerine mesaj verir. İzi olmayan sorular ve yinelenen `question_id` için uyarı çıkar.
+- `[medium]` gibi köşeli parantezli etiketler terminalde görünür.
+
 ### Test ve kapsam
 
 - 29 → **158 pytest testi**; satır kapsamı %87.48 → **%95.38** (omit sonrası).
