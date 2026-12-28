@@ -10,9 +10,13 @@ from pathlib import Path
 from typing import Any
 
 import typer
+import yaml
 from rich.console import Console
+from rich.markup import escape
 from rich.table import Table
+from typer.core import TyperGroup
 
+from ragnoz.adapters.base import AdapterError
 from ragnoz.cache import StageCache
 from ragnoz.diagnosis import diagnose as run_diagnosis
 from ragnoz.evaluation import evaluate
@@ -20,7 +24,25 @@ from ragnoz.importers import import_jsonl
 from ragnoz.runner import PipelineRunner
 from ragnoz.schemas import ItemEvaluation, QuestionTrace
 
-app = typer.Typer(no_args_is_help=True, help="Yerel-öncelikli RAG değerlendirme ve mimari teşhis aracı")
+
+class _ReadableErrorsGroup(TyperGroup):
+    """Bozuk kullanıcı girdisini traceback yerine tek satırlık mesajla bildirir."""
+
+    def invoke(self, ctx: Any) -> Any:
+        try:
+            return super().invoke(ctx)
+        except UnicodeDecodeError as exc:
+            console.print("[red]Girdi okunamadı:[/red] dosya UTF-8 değil; UTF-8 olarak kaydedip yeniden deneyin.")
+            raise typer.Exit(1) from exc
+        except (ValueError, yaml.YAMLError, SyntaxError) as exc:
+            console.print(f"[red]Girdi okunamadı:[/red] {escape(str(exc))}")
+            raise typer.Exit(1) from exc
+        except AdapterError as exc:
+            console.print(f"[red]Adapter çalıştırılamadı:[/red] {escape(str(exc))}")
+            raise typer.Exit(1) from exc
+
+
+app = typer.Typer(cls=_ReadableErrorsGroup, no_args_is_help=True, help="Yerel-öncelikli RAG değerlendirme ve mimari teşhis aracı")
 demo_cli = typer.Typer(no_args_is_help=True, help="Wikipedia mini-demo komutları")
 golden_cli = typer.Typer(no_args_is_help=True, help="Altın soru seti işlemleri")
 experiment_cli = typer.Typer(no_args_is_help=True, help="A/B öneri deneyleri")

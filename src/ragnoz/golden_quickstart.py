@@ -14,7 +14,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from ragnoz.schemas import GoldenItem
+from ragnoz.schemas import GoldenItem, format_validation_error
 
 _SEPARATOR_CELL = re.compile(r"^:?-+:?$")
 
@@ -146,11 +146,6 @@ def _normalize_row(raw: dict[str, Any], index: int, seen_ids: set[str]) -> dict[
     return item
 
 
-def _format_validation_error(exc: ValidationError) -> str:
-    parts = [f"{'.'.join(str(p) for p in error['loc'])}: {error['msg']}" for error in exc.errors()]
-    return "; ".join(parts)
-
-
 def build_golden_items(text: str, fmt: str | None = None) -> QuickstartResult:
     rows = parse_qa_text(text, fmt)
     seen_ids: set[str] = set()
@@ -164,5 +159,5 @@ def build_golden_items(text: str, fmt: str | None = None) -> QuickstartResult:
         try:
             items.append(GoldenItem.model_validate(normalized))
         except ValidationError as exc:
-            errors.append(f"satır {row.line}: {_format_validation_error(exc)}")
+            errors.append(f"satır {row.line}: {format_validation_error(exc)}")
     return QuickstartResult(items=items, errors=errors)

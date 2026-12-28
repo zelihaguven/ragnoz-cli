@@ -4,7 +4,9 @@ import json
 from pathlib import Path
 from typing import Any
 
-from ragnoz.schemas import QuestionTrace
+from pydantic import ValidationError
+
+from ragnoz.schemas import QuestionTrace, format_validation_error
 
 
 def _path(obj: Any, expression: str | None, default: Any = None) -> Any:
@@ -54,7 +56,12 @@ def import_jsonl(path: str | Path, mapping_path: str | Path | None = None) -> li
     for line_no, line in enumerate(Path(path).read_text(encoding="utf-8-sig").split("\n"), 1):
         if not line.strip():
             continue
-        row = json.loads(line)
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"{Path(path).name} satır {line_no}: geçersiz JSON: {exc.msg}") from exc
+        if not isinstance(row, dict):
+            raise ValueError(f"{Path(path).name} satır {line_no}: JSON nesnesi (obje) bekleniyor")  # noqa: TRY004 - girdi hatası
         qid = _path(row, mapping.get("question_id"), row.get("question_id", row.get("id")))
         question = _path(row, mapping.get("question"), row.get("question"))
         answer = _path(row, mapping.get("answer"), row.get("answer"))
@@ -67,26 +74,28 @@ def import_jsonl(path: str | Path, mapping_path: str | Path | None = None) -> li
         context = _chunks(_path(row, mapping.get("context", "context"), row.get("context_chunks", row.get("retrieved_chunks", []))), chunk_map)
         if isinstance(answer, dict) and mapping.get("answer_text"):
             answer = _path(answer, mapping["answer_text"], "")
-        results.append(
-            QuestionTrace.model_validate({
-                "question_id": str(qid),
-                "question": question,
-                "answer": answer if isinstance(answer, (dict, str)) else str(answer or ""),
-                "route": "error" if row.get("error") else row.get("route", "answered"),
-                "candidates": candidates,
-                "ranked": ranked,
-                "context": context,
-                "latency_ms": row.get("latency_ms"),
-                "error": row.get("error"),
-                "observability": row.get("observability"),
-                "query_variants": row.get("query_variants", []),
-                "retrieval_rounds": row.get("retrieval_rounds"),
-                "route_label": row.get("route_label"),
-                "memory_used": row.get("memory_used"),
-                "seed": row.get("seed"),
-                "synthetic_fixture": row.get("synthetic_fixture", False),
-            })
-        )
+        payload = {
+            "question_id": str(qid),
+            "question": question,
+            "answer": answer if isinstance(answer, (dict, str)) else str(answer or ""),
+            "route": "error" if row.get("error") else row.get("route", "answered"),
+            "candidates": candidates,
+            "ranked": ranked,
+            "context": context,
+            "latency_ms": row.get("latency_ms"),
+            "error": row.get("error"),
+            "observability": row.get("observability"),
+            "query_variants": row.get("query_variants", []),
+            "retrieval_rounds": row.get("retrieval_rounds"),
+            "route_label": row.get("route_label"),
+            "memory_used": row.get("memory_used"),
+            "seed": row.get("seed"),
+            "synthetic_fixture": row.get("synthetic_fixture", False),
+        }
+        try:
+            results.append(QuestionTrace.model_validate(payload))
+        except ValidationError as exc:
+            raise ValueError(f"{Path(path).name} satır {line_no}: {format_validation_error(exc)}") from exc
     return results
 
 

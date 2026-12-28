@@ -8,8 +8,9 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+from pydantic import ValidationError
 
-from ragnoz.schemas import GoldenItem
+from ragnoz.schemas import GoldenItem, format_validation_error
 
 
 def _normalize_quote(value: str) -> str:
@@ -21,11 +22,20 @@ def load_golden(path: str | Path) -> list[GoldenItem]:
     source = Path(path)
     text = source.read_text(encoding="utf-8-sig")
     if source.suffix.lower() in {".jsonl", ".ndjson"}:
-        raw: Any = [json.loads(line) for line in text.split("\n") if line.strip()]
-    else:
-        raw = yaml.safe_load(text)
-        if isinstance(raw, dict):
-            raw = raw.get("items", raw.get("questions", []))
+        items: list[GoldenItem] = []
+        for line_no, line in enumerate(text.split("\n"), 1):
+            if not line.strip():
+                continue
+            try:
+                items.append(GoldenItem.model_validate(json.loads(line)))
+            except json.JSONDecodeError as exc:
+                raise ValueError(f"{source.name} satır {line_no}: geçersiz JSON: {exc.msg}") from exc
+            except ValidationError as exc:
+                raise ValueError(f"{source.name} satır {line_no}: {format_validation_error(exc)}") from exc
+        return items
+    raw: Any = yaml.safe_load(text)
+    if isinstance(raw, dict):
+        raw = raw.get("items", raw.get("questions", []))
     if not isinstance(raw, list):
         raise TypeError("Altın seti bir kayıt listesi veya items alanı içermeli.")
     return [GoldenItem.model_validate(row) for row in raw]

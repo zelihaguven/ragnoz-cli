@@ -3,12 +3,17 @@ from __future__ import annotations
 from enum import IntEnum
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 ExpectedBehavior = Literal["answer", "abstain", "clarify"]
 QuestionType = Literal[
     "factual", "numeric", "unanswerable", "multi_hop", "ambiguous", "procedural", "exact_id"
 ]
+
+
+def format_validation_error(exc: ValidationError) -> str:
+    parts = [f"{'.'.join(str(p) for p in error['loc'])}: {error['msg']}" for error in exc.errors()]
+    return "; ".join(parts)
 
 
 class Observability(IntEnum):
