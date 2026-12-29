@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 import yaml
 
+from ragnoz import golden
 from ragnoz.golden import golden_hash, load_corpus_json, load_golden, validate_golden
 from ragnoz.schemas import GoldenItem
 
@@ -134,3 +135,13 @@ def test_load_corpus_json_list_format_falls_back_to_pageid_and_extract(tmp_path:
     path = tmp_path / "corpus.json"
     path.write_text(json.dumps([{"pageid": "42", "extract": "extracted text"}]), encoding="utf-8")
     assert load_corpus_json(path) == {"42": "extracted text"}
+
+
+def test_validate_golden_normalizes_each_corpus_page_once(monkeypatch: pytest.MonkeyPatch):
+    page = "Everyone agrees Paris is the capital of France."
+    seen: list[str] = []
+    original = golden._normalize_quote
+    monkeypatch.setattr(golden, "_normalize_quote", lambda value: seen.append(value) or original(value))
+    items = [_item(id=f"Q{i}", evidence=[{"doc_id": "d1", "quote": "Paris is"}]) for i in range(3)]
+    assert validate_golden(items, corpus={"d1": page}) == []
+    assert seen.count(page) == 1

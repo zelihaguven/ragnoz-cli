@@ -4,6 +4,7 @@ import hashlib
 import json
 import re
 import unicodedata
+from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any
 
@@ -16,6 +17,21 @@ from ragnoz.schemas import GoldenItem, format_validation_error
 def _normalize_quote(value: str) -> str:
     value = unicodedata.normalize("NFKC", value).casefold()
     return " ".join(re.sub(r"[^\w]+", " ", value, flags=re.UNICODE).split())
+
+
+def _fuzzy_found(quote: str, page: str, threshold: float) -> bool:
+    words, haystack = quote.split(), page.split()
+    # Ucuz üst sınır (ortak harf sayısı) eşiği geçemezse pahalı ratio() hesaplanmaz; sonuç değişmez.
+    bound = SequenceMatcher(None, "", quote)
+    for extra in (0, max(1, len(words) // 4)):
+        width = len(words) + extra
+        for start in range(max(1, len(haystack) - width + 1)):
+            candidate = " ".join(haystack[start : start + width])
+            bound.set_seq1(candidate)
+            if (bound.real_quick_ratio() >= threshold and bound.quick_ratio() >= threshold
+                    and SequenceMatcher(None, quote, candidate).ratio() >= threshold):
+                return True
+    return False
 
 
 def load_golden(path: str | Path) -> list[GoldenItem]:
@@ -58,6 +74,7 @@ def validate_golden(
 ) -> list[str]:
     issues: list[str] = []
     seen: set[str] = set()
+    pages: dict[str, str] = {}
     for item in items:
         if item.id in seen:
             issues.append(f"{item.id}: yinelenen ID")
@@ -73,23 +90,11 @@ def validate_golden(
             if page is None:
                 issues.append(f"{item.id}: korpusta olmayan doc_id: {evidence.doc_id}")
                 continue
-            if evidence.quote and _normalize_quote(evidence.quote) not in _normalize_quote(page):
-                from difflib import SequenceMatcher
-
-                words = _normalize_quote(evidence.quote).split()
-                haystack = _normalize_quote(page).split()
-                found = False
-                query = " ".join(words)
-                for extra in (0, max(1, len(words) // 4)):
-                    width = len(words) + extra
-                    for start in range(max(1, len(haystack) - width + 1)):
-                        candidate = " ".join(haystack[start : start + width])
-                        if SequenceMatcher(None, query, candidate).ratio() >= fuzzy_threshold:
-                            found = True
-                            break
-                    if found:
-                        break
-                if not found:
+            if evidence.quote:
+                quote = _normalize_quote(evidence.quote)
+                if evidence.doc_id not in pages:
+                    pages[evidence.doc_id] = _normalize_quote(page)
+                if quote not in pages[evidence.doc_id] and not _fuzzy_found(quote, pages[evidence.doc_id], fuzzy_threshold):
                     issues.append(f"{item.id}: kanıt alıntısı bulunamadı (eşik {fuzzy_threshold:.2f})")
             if evidence.page is None and evidence.char_start is None and evidence.quote is None:
                 issues.append(f"{item.id}: kanıtın sayfa/aralık/alinti konumu belirtilmemiş")
