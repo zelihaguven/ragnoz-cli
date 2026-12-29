@@ -86,7 +86,15 @@ def test_expected_number_must_not_match_part_of_a_decimal_or_grouped_number(expe
     ("İstanbul", "Başkent İstanbul'dadır", True),
     ("kitap", "Raftaki kitaplar", True),
     ("km", "100km", True),
+    ("возможно", "Это невозможно", False),
+    ("возможно", "Да, возможно.", True),
+    ("Москв", "Он живёт в Москве", True),
+    ("δύναμη", "Μια υπερδύναμη", False),
+    ("δύναμη", "Η δύναμη", True),
     ("北京", "首都是北京市", True),
+    ("東京", "首都は東京です", True),
+    ("กรุงเทพ", "เมืองกรุงเทพมหานคร", True),
+    ("كتاب", "هذا الكتاب", True),
     ("iPhone", "我的iPhone", True),
 ])
 def test_expected_word_must_not_match_from_the_middle_of_a_word(expected: str, answer: str, correct: bool):

@@ -23,7 +23,8 @@ _IN_NUMBER = "\ue000"  # Metinde bulunmayan özel karakter: "12,5" içindeki ayr
 _CLOCK = re.compile(
     r"(?<![\d.,%$€₺])(?:(?<=\bsaat )(?:[01]?\d|2[0-3])\.[0-5]\d(?![.,]?\d)"
     r"|(?:[01]?\d|2[0-3])\.[0-5]\d(?=['’][dt][ae]n?\b|\s?[ap]m\b))", re.IGNORECASE)
-_LATIN = re.compile("[a-z\u00c0-\u024f\u1e00-\u1eff]")
+# Latin, Yunan, Kiril: kelimeler boşlukla ayrılır. Çince, Tay, Arapça gibi yazılar bilerek dışarıda.
+_SPACED_LETTER = re.compile("[a-z\u00c0-\u024f\u1e00-\u1eff\u0370-\u03ff\u1f00-\u1fff\u0400-\u052f]")
 
 
 def _join_number(match: re.Match[str]) -> str:
@@ -43,17 +44,17 @@ def _searchable(text: str) -> str:
 def _contains(haystack: str, needle: str) -> bool:
     """Alt dize araması; sayıyla başlayan/biten ifade daha uzun bir sayının parçası sayılmaz (12 ≠ 2012, 12,5).
 
-    Latin harfli ifade kelime ortasından başlayamaz (possible ≠ impossible); ek alabilir (kitap → kitaplar).
+    Latin, Yunan ve Kiril harfli ifade kelime ortasından başlayamaz (possible ≠ impossible); ek alabilir (kitap → kitaplar).
     """
     pattern = re.sub(r"(?<=\d)\\ (?=\d)", f"[ {_IN_NUMBER}]", re.escape(needle))
     if needle[:1].isdigit():
         pattern = rf"(?<!\d)(?<!\d{_IN_NUMBER})" + pattern
     if needle[-1:].isdigit():
         pattern += rf"(?!{_IN_NUMBER}?\d)"
-    starts_word = _LATIN.match(needle) is not None
+    starts_word = _SPACED_LETTER.match(needle) is not None
     compiled = re.compile(pattern)
     match = compiled.search(haystack)
-    while match and starts_word and match.start() and _LATIN.match(haystack, match.start() - 1):
+    while match and starts_word and match.start() and _SPACED_LETTER.match(haystack, match.start() - 1):
         match = compiled.search(haystack, match.start() + 1)
     return match is not None
 
