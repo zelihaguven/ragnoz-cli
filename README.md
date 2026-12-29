@@ -86,6 +86,8 @@ Henüz golden set'in yoksa `golden quickstart`, gevşek bir CSV/JSONL/markdown s
 
 Getirme için aday listesi ve nihai/rerank sonrası liste ayrı raporlanır: `candidate_hit@k`, `hit@k`, `candidate_recall@k`, `recall@k`, `candidate_ndcg@k`, `ndcg@k`, `mrr@k` ve `rerank_gain@k` (`k=1,3,5,10`). Doğruluk ve hit oranlarında Wilson aralığı; eşleştirilmiş farkta bootstrap aralığı ve doğru/yanlış geçişlerde exact McNemar testi kullanılır. `n<30` küçük örneklem uyarısı alır. Cevap kaçınma recall/precision yalnız gold’da reddetme beklenen sorular üzerinden hesaplanır. Sayılar binlik/ondalık ayraç normalizasyonu, tolerans, alt/üst sınır ve birim alanlarını destekler.
 
+`ndcg@k` yalnız bulunan ilgili parçaların sıralamasını ölçer; hiç getirilmeyen kanıt puanı düşürmez, bunu `recall@k` gösterir. Altın setteki `forbid_docs` alanı okunur ama şimdilik puanlamaya girmez.
+
 Atıf, gözlem seviyesine göre ilk görünür kırılma noktasını işaretler (ör. `RETRIEVAL_MISS`, `RERANK_DROP`, `CONTEXT_DROP`, `GEN_NUMBER_EXTRACTION`, `ABSTAIN_FAIL`, `UNDETERMINED_L0`, `SYS_ERROR`). Anti-pattern motorunda PRD MVP çekirdeği AP-01, AP-02, AP-03, AP-04, AP-05, AP-07, AP-08, AP-09, AP-12, AP-13 ve AP-18 için kural sürümlü tespit bulunur. Kural eşiği/örneklem veya gerekli ablasyon gözlemi yoksa çıkarım yapılmaz.
 
 ## Örnek çıktı: diagnose ve triage
