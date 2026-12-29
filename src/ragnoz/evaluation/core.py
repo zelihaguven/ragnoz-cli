@@ -107,8 +107,12 @@ def _list_has_evidence(chunks: list[ScoredChunk], item: GoldenItem) -> bool | No
     return all(found) if item.evidence_mode == "all" else any(found)
 
 
+_NUMBER = re.compile(r"(?<!\w)[+-]?\d+(?:[.,]\d+)*")
+
+
 def _numbers(text: str) -> list[str]:
-    matches = re.findall(r"(?<!\w)[+-]?\d+(?:[.,]\d+)*", text)
+    """Metindeki sayılar. "1.234" ve "1,234" hem binlik hem ondalık olabilir; iki okuma da döner (önce ondalık)."""
+    matches = _NUMBER.findall(text)
     normalized = []
     for match in matches:
         value = re.sub(r"\s", "", match)
@@ -118,9 +122,12 @@ def _numbers(text: str) -> list[str]:
             value = value.replace(thousands, "").replace(decimal, ".")
         elif re.fullmatch(r"[+-]?\d{1,3}(?:\.\d{3}){2,}", value):
             value = value.replace(".", "")
+        elif re.fullmatch(r"[+-]?[1-9]\d{0,2}[.,]\d{3}", value):
+            normalized.append(value.replace(",", "."))
+            value = re.sub(r"[.,]", "", value)
         elif "," in value:
             tail = value.rsplit(",", 1)[-1]
-            value = value.replace(",", "" if len(tail) == 3 else ".")
+            value = value.replace(",", "" if len(tail) == 3 and not re.match(r"[+-]?0,", value) else ".")
         normalized.append(value)
     return normalized
 
@@ -133,6 +140,13 @@ def _float_numbers(text: str) -> list[float]:
         except ValueError:
             continue
     return values
+
+
+def _expected_numbers(raw_value: Any) -> list[float]:
+    """Beklenen değerdeki ilk sayı. Metin olarak yazılan "1.234" iki türlü okunur; YAML/JSON sayısı kesindir."""
+    first = _NUMBER.search(str(raw_value))
+    readings = _float_numbers(first.group()) if first else []
+    return readings if isinstance(raw_value, str) else readings[:1]
 
 
 def _is_correct(item: GoldenItem, text: str, abstained: bool, route: str, choices: list[str]) -> tuple[bool | None, str]:
@@ -152,23 +166,19 @@ def _is_correct(item: GoldenItem, text: str, abstained: bool, route: str, choice
         return True, "Normalize cevap beklenen yanıtı ve içerik kısıtlarını karşıladı."
     if item.expected_values:
         actual_numbers = _float_numbers(text)
-        expected_numbers: list[tuple[float | None, float, bool]] = []
+        expected_numbers: list[tuple[list[float], float, bool]] = []
         for expected_value in item.expected_values:
             raw_value = expected_value.get("value") if isinstance(expected_value, dict) else expected_value
-            try:
-                parsed = _numbers(str(raw_value))
-                if not parsed:
-                    raise ValueError("expected value is not numeric")
-                expected_number = float(parsed[0])
-            except (TypeError, ValueError):
-                expected_numbers.append((None, 0.0, str(raw_value) in text or normalize_text(str(raw_value)) in norm))
+            readings = _expected_numbers(raw_value)
+            if not readings:
+                expected_numbers.append(([], 0.0, str(raw_value) in text or normalize_text(str(raw_value)) in norm))
                 continue
             tolerance = float(expected_value.get("tolerance", item.numeric_tolerance)) if isinstance(expected_value, dict) else item.numeric_tolerance
-            expected_numbers.append((expected_number, max(0.0, tolerance), False))
+            expected_numbers.append((readings, max(0.0, tolerance), False))
         matched = [
-            (any(abs(actual - expected) <= tolerance for actual in actual_numbers)
-             if expected is not None else text_match)
-            for expected, tolerance, text_match in expected_numbers
+            (any(abs(actual - expected) <= tolerance for actual in actual_numbers for expected in readings)
+             if readings else text_match)
+            for readings, tolerance, text_match in expected_numbers
         ]
         values_match = all(matched) if item.expected_values_mode == "all" else any(matched)
         unit_match = not item.unit or found_in(item.unit)
@@ -214,7 +224,7 @@ def evaluate_item(item: GoldenItem, trace: QuestionTrace) -> ItemEvaluation:
         elif item.expected_values and _numbers(answer):
             ctx_numbers = set(_float_numbers(" ".join(c.text for c in trace.context)))
             expected = {number for v in item.expected_values
-                        for number in _float_numbers(str(v.get("value") if isinstance(v, dict) else v))[:1]}
+                        for number in _expected_numbers(v.get("value") if isinstance(v, dict) else v)}
             attribution = "GEN_NUMBER_EXTRACTION" if expected & ctx_numbers else "GEN_NUMBER_FABRICATED"
         else:
             attribution = "GEN_WRONG_OTHER"

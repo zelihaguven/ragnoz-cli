@@ -138,3 +138,19 @@ def test_turkish_capital_dotless_i_matches_its_lowercase(expected: str, answer: 
 ])
 def test_dotted_clock_time_is_not_read_as_a_decimal(expected: str, answer: str, correct: bool):
     assert _evaluate({"expected_answer": expected}, answer).correct is correct
+
+
+@pytest.mark.parametrize(("value", "answer", "correct"), [
+    (1234, "Toplam 1.234 kişi", True),
+    (1.234, "Yaklaşık 1.234", True),
+    ("1.234", "Toplam 1234 kişi", True),
+    (1.234, "Yaklaşık 1,234", True),
+    (1234, "Population 1,234", True),
+    (0.125, "Oran 0,125", True),
+    (1.5, "Oran 1.234", False),
+    (1.234, "Toplam 1234 kişi", False),
+    (125, "Oran 0,125", False),
+    (125, "Oran 0.125", False),
+])
+def test_ambiguous_thousands_separator_matches_either_reading(value: object, answer: str, correct: bool):
+    assert _evaluate({"type": "numeric", "expected_values": [value]}, answer).correct is correct

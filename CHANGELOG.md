@@ -23,6 +23,7 @@ Bu proje [Semantic Versioning](https://semver.org/) kullanır. Etiketler kullan�
 ### Düzeltilenler
 
 - **Eski çalıştırmaların puanı değişebilir.** Cevap karşılaştırması sıkılaştı: beklenen "12" artık "2012" veya "12,5" içinde, "possible" de "impossible" içinde doğru sayılmaz. Buna karşılık İstanbul/istanbul, IŞIK/ışık ve 1.234,56 gibi yazımlar tanınır; satır sonunda bölünen kanıt alıntısı bulunur. Eski sonuçlarla karşılaştırmadan önce iki tarafı da `ragnoz eval` ile yeniden ölçün.
+- Sayısal sorularda tek ayraçlı `1.234` ve `1,234` hem 1234 hem 1,234 olarak okunur, biri tutarsa yeter; `0,125` hep ondalıktır. `12.30'da` ve `saat 12.30` saat sayılır.
 - **Onaylanan `top_k` ve `chunk_size` artık AP-01 ve AP-04'e ulaşır.** `architecture approve` çıktısı bu kurallarca okunmuyordu; aynı izlerde yeni bulgu görünebilir. `chunk_size` token kabul edilir.
 - `golden quickstart` var olan dosyanın üzerine yazmaz; bunun için `--force` gerekir.
 - Bozuk girdiler (JSON, YAML, liste olmayan altın set) traceback yerine mesaj verir. İzi olmayan sorular ve yinelenen `question_id` için uyarı çıkar.
