@@ -11,6 +11,7 @@ import operator
 import random
 import statistics
 from collections.abc import Iterable, Sequence
+from itertools import islice, repeat
 
 _DEFAULT_CONFIDENCE = 0.95
 _DEFAULT_Z = statistics.NormalDist().inv_cdf(1.0 - (1.0 - _DEFAULT_CONFIDENCE) / 2.0)
@@ -174,8 +175,10 @@ def paired_bootstrap_ci(
     rng = random.Random(seed)
     sample_size = len(values)
     bootstrap_means: list[float] = []
+    # Same draws as rng.randrange(sample_size), without a Python-level call per draw.
+    draws = filter(sample_size.__gt__, map(rng.getrandbits, repeat(sample_size.bit_length())))
     for _ in range(reps):
-        total = sum(values[rng.randrange(sample_size)] for _ in range(sample_size))
+        total = sum(map(values.__getitem__, islice(draws, sample_size)))
         bootstrap_means.append(total / sample_size)
 
     bootstrap_means.sort()

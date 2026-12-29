@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import random
 import sys
 import unittest
 from pathlib import Path
@@ -138,6 +139,14 @@ class PairedBootstrapTests(unittest.TestCase):
         differences = [float(i) for i in range(41)]
         lower, upper = paired_bootstrap_ci(differences, reps=41, seed=0)
         self.assertLessEqual(lower, upper)
+
+    def test_resampling_matches_plain_randrange_for_the_same_seed(self) -> None:
+        # Published intervals must not move: the fast draw has to follow randrange exactly.
+        for size in (1, 5, 16, 17):
+            differences = [float(i % 3 - 1) for i in range(size)]
+            rng = random.Random(7)
+            mean = sum(differences[rng.randrange(size)] for _ in range(size)) / size
+            self.assertEqual(paired_bootstrap_ci(differences, reps=1, seed=7), (mean, mean))
 
 
 if __name__ == "__main__":
