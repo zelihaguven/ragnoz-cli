@@ -114,3 +114,19 @@ def test_unit_must_not_match_the_end_of_another_unit():
 ])
 def test_turkish_capital_dotless_i_matches_its_lowercase(expected: str, answer: str, correct: bool):
     assert _evaluate({"expected_answer": expected}, answer).correct is correct
+
+
+@pytest.mark.parametrize(("expected", "answer", "correct"), [
+    ("12", "Toplantı 12.30'da", True),
+    ("12", "Toplantı 12.30’dan sonra", True),
+    ("12", "Toplantı saat 12.30", True),
+    ("12", "At 12.30 pm", True),
+    ("12.30", "Toplantı 12:30'da", True),
+    ("12:30", "Toplantı 12.30'da", True),
+    ("12.30", "Toplantı saat 12.30", True),
+    ("12", "Oran 12.30", False),
+    ("12", "Oran %12.50'de kaldı", False),
+    ("12", "Oran 12.75'te kaldı", False),
+])
+def test_dotted_clock_time_is_not_read_as_a_decimal(expected: str, answer: str, correct: bool):
+    assert _evaluate({"expected_answer": expected}, answer).correct is correct

@@ -19,6 +19,10 @@ def normalize_text(value: str) -> str:
 
 
 _IN_NUMBER = "\ue000"  # Metinde bulunmayan özel karakter: "12,5" içindeki ayraç, "12, 5" ile karışmasın.
+# "saat 12.30", "12.30'da", "12.30 pm" saattir; işaretsiz 12.30 ve %12.50 ondalık kalır.
+_CLOCK = re.compile(
+    r"(?<![\d.,%$€₺])(?:(?<=\bsaat )(?:[01]?\d|2[0-3])\.[0-5]\d(?![.,]?\d)"
+    r"|(?:[01]?\d|2[0-3])\.[0-5]\d(?=['’][dt][ae]n?\b|\s?[ap]m\b))", re.IGNORECASE)
 _LATIN = re.compile("[a-z\u00c0-\u024f\u1e00-\u1eff]")
 
 
@@ -31,6 +35,7 @@ def _join_number(match: re.Match[str]) -> str:
 
 
 def _searchable(text: str) -> str:
+    text = _CLOCK.sub(lambda match: match.group().replace(".", ":"), text)
     joined = re.sub(r"\d+(?:[.,]\d+)+", _join_number, text)
     return _IN_NUMBER.join(normalize_text(part) for part in joined.split(_IN_NUMBER))
 
